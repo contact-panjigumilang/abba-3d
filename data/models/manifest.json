@@ -1,0 +1,1265 @@
+{
+ "_note": "Pin per tag: pos = [x, y, z_puncak] lokal area (Z-up, m; origin pusat platform). Di glTF (Y-up) titik lokal (x, y, z) = (x, z, -y). Viewer: tempel GLB area di (cx, elevasi platform, -cy) dunia, putar ang° sekitar sumbu Y; heap pad (5) dimiringkan sesuai bidang pad.",
+ "areas": {
+  "0": {
+   "name": "Kantor, camp + workshop",
+   "glb": "area_0.glb",
+   "L": 240,
+   "W": 150,
+   "world": {
+    "cx": -200,
+    "cy": -50,
+    "ang": 45,
+    "zmin": 0,
+    "zmax": 0
+   },
+   "equipment": [
+    {
+     "tag": "AIR",
+     "name": "Tangki air",
+     "units": 1,
+     "pos": [
+      -9.7,
+      24.0,
+      20.2
+     ],
+     "size": [
+      28.6,
+      12.0,
+      20.2
+     ]
+    },
+    {
+     "tag": "BBM",
+     "name": "Tangki solar + SPBU",
+     "units": 1,
+     "pos": [
+      -43.9,
+      -60.0,
+      5.8
+     ],
+     "size": [
+      42.1,
+      12.1,
+      5.8
+     ]
+    },
+    {
+     "tag": "GARDU",
+     "name": "Gardu induk + genset",
+     "units": 1,
+     "pos": [
+      -100.0,
+      -61.4,
+      8.0
+     ],
+     "size": [
+      26.0,
+      22.8,
+      8.0
+     ]
+    },
+    {
+     "tag": "GUDANG",
+     "name": "Gudang",
+     "units": 1,
+     "pos": [
+      -45.0,
+      -15.0,
+      10.5
+     ],
+     "size": [
+      33.5,
+      19.5,
+      10.5
+     ]
+    },
+    {
+     "tag": "HELIPAD",
+     "name": "Helipad",
+     "units": 1,
+     "pos": [
+      91.1,
+      48.2,
+      6.1
+     ],
+     "size": [
+      38.2,
+      32.5,
+      6.1
+     ]
+    },
+    {
+     "tag": "KANTIN",
+     "name": "Kantin",
+     "units": 1,
+     "pos": [
+      -8.0,
+      -15.0,
+      7.5
+     ],
+     "size": [
+      23.6,
+      15.6,
+      7.5
+     ]
+    },
+    {
+     "tag": "KANTOR",
+     "name": "Kantor utama",
+     "units": 1,
+     "pos": [
+      78.0,
+      -18.8,
+      11.7
+     ],
+     "size": [
+      47.6,
+      23.2,
+      11.7
+     ]
+    },
+    {
+     "tag": "KLINIK",
+     "name": "Klinik",
+     "units": 1,
+     "pos": [
+      32.0,
+      -18.3,
+      6.4
+     ],
+     "size": [
+      17.6,
+      12.2,
+      6.4
+     ]
+    },
+    {
+     "tag": "LAB",
+     "name": "Laboratorium assay",
+     "units": 1,
+     "pos": [
+      40.0,
+      22.0,
+      9.0
+     ],
+     "size": [
+      29.6,
+      15.6,
+      9.0
+     ]
+    },
+    {
+     "tag": "MESS",
+     "name": "Mess karyawan",
+     "units": 4,
+     "pos": [
+      -75.0,
+      36.0,
+      10.0
+     ],
+     "size": [
+      75.6,
+      39.6,
+      10.0
+     ]
+    },
+    {
+     "tag": "MUSHOLA",
+     "name": "Mushola",
+     "units": 1,
+     "pos": [
+      20.0,
+      -58.0,
+      10.1
+     ],
+     "size": [
+      12.2,
+      12.0,
+      10.1
+     ]
+    },
+    {
+     "tag": "POS",
+     "name": "Gerbang + pos jaga",
+     "units": 1,
+     "pos": [
+      110.1,
+      -43.6,
+      5.9
+     ],
+     "size": [
+      12.2,
+      18.2,
+      5.9
+     ]
+    },
+    {
+     "tag": "WORKSHOP",
+     "name": "Workshop alat berat",
+     "units": 1,
+     "pos": [
+      -90.0,
+      -18.6,
+      13.1
+     ],
+     "size": [
+      41.5,
+      30.8,
+      13.1
+     ]
+    }
+   ]
+  },
+  "1": {
+   "name": "ROM pad + Crushing",
+   "glb": "area_1.glb",
+   "L": 220,
+   "W": 140,
+   "world": {
+    "cx": -263.4028027308641,
+    "cy": 746.5971972691359,
+    "ang": 140,
+    "zmin": 649.2,
+    "zmax": 649.2
+   },
+   "equipment": [
+    {
+     "tag": "B-101",
+     "name": "Crushed-ore bin",
+     "units": 1,
+     "pos": [
+      78.5,
+      10.0,
+      22.5
+     ],
+     "size": [
+      15.1,
+      14.0,
+      22.5
+     ]
+    },
+    {
+     "tag": "C-101",
+     "name": "Exhaust fan dust collector",
+     "units": 1,
+     "pos": [
+      -8.0,
+      19.5,
+      2.8
+     ],
+     "size": [
+      5.0,
+      4.0,
+      2.8
+     ]
+    },
+    {
+     "tag": "CR-101",
+     "name": "Jaw crusher (primer)",
+     "units": 1,
+     "pos": [
+      -41.8,
+      -25.4,
+      8.6
+     ],
+     "size": [
+      10.4,
+      8.8,
+      8.6
+     ]
+    },
+    {
+     "tag": "CR-102",
+     "name": "Cone crusher (sekunder)",
+     "units": 2,
+     "pos": [
+      40.5,
+      -25.0,
+      8.1
+     ],
+     "size": [
+      10.1,
+      39.1,
+      8.1
+     ]
+    },
+    {
+     "tag": "CV-101",
+     "name": "Conveyor ROM",
+     "units": 1,
+     "pos": [
+      -22.5,
+      -24.9,
+      7.4
+     ],
+     "size": [
+      29.2,
+      3.2,
+      7.4
+     ]
+    },
+    {
+     "tag": "CV-102",
+     "name": "Conveyor sizing feed",
+     "units": 1,
+     "pos": [
+      19.1,
+      -34.0,
+      9.9
+     ],
+     "size": [
+      30.7,
+      9.5,
+      9.9
+     ]
+    },
+    {
+     "tag": "CV-103",
+     "name": "Conveyor balikan cone",
+     "units": 1,
+     "pos": [
+      25.1,
+      -4.5,
+      6.9
+     ],
+     "size": [
+      42.3,
+      6.6,
+      6.9
+     ]
+    },
+    {
+     "tag": "CV-104",
+     "name": "Conveyor produk crushing",
+     "units": 1,
+     "pos": [
+      38.2,
+      -2.1,
+      22.8
+     ],
+     "size": [
+      66.3,
+      31.4,
+      22.8
+     ]
+    },
+    {
+     "tag": "H-101",
+     "name": "Receiving hopper ROM",
+     "units": 1,
+     "pos": [
+      -76.0,
+      -25.0,
+      8.1
+     ],
+     "size": [
+      14.1,
+      12.1,
+      8.1
+     ]
+    },
+    {
+     "tag": "ME-101",
+     "name": "Apron feeder",
+     "units": 1,
+     "pos": [
+      -64.0,
+      -25.0,
+      2.0
+     ],
+     "size": [
+      10.0,
+      2.5,
+      1.5
+     ]
+    },
+    {
+     "tag": "ME-102",
+     "name": "Dust collector (baghouse)",
+     "units": 1,
+     "pos": [
+      -19.0,
+      20.2,
+      16.0
+     ],
+     "size": [
+      12.1,
+      7.8,
+      16.0
+     ]
+    },
+    {
+     "tag": "SC-101",
+     "name": "Grizzly screen",
+     "units": 1,
+     "pos": [
+      -53.8,
+      -25.6,
+      7.8
+     ],
+     "size": [
+      7.6,
+      5.2,
+      7.8
+     ]
+    },
+    {
+     "tag": "SC-102",
+     "name": "Sizing screen",
+     "units": 2,
+     "pos": [
+      0.5,
+      -25.6,
+      8.1
+     ],
+     "size": [
+      10.1,
+      17.2,
+      8.1
+     ]
+    }
+   ]
+  },
+  "2": {
+   "name": "Washing + Fines leach",
+   "glb": "area_2.glb",
+   "L": 260,
+   "W": 180,
+   "world": {
+    "cx": -683.4028027308641,
+    "cy": 626.5971972691359,
+    "ang": 40,
+    "zmin": 654.1,
+    "zmax": 654.1
+   },
+   "equipment": [
+    {
+     "tag": "C-201",
+     "name": "Blower udara tangki leach",
+     "units": 1,
+     "pos": [
+      60.0,
+      -15.5,
+      2.8
+     ],
+     "size": [
+      5.0,
+      4.0,
+      2.8
+     ]
+    },
+    {
+     "tag": "CL-201",
+     "name": "Thickener fines",
+     "units": 1,
+     "pos": [
+      -35.0,
+      -52.0,
+      10.1
+     ],
+     "size": [
+      56.7,
+      56.7,
+      10.1
+     ]
+    },
+    {
+     "tag": "CV-201",
+     "name": "Conveyor coarse ke aglomerasi",
+     "units": 1,
+     "pos": [
+      -49.4,
+      64.3,
+      6.9
+     ],
+     "size": [
+      20.2,
+      29.4,
+      6.9
+     ]
+    },
+    {
+     "tag": "DW-201",
+     "name": "Dewatering screen (coarse)",
+     "units": 1,
+     "pos": [
+      -61.8,
+      49.4,
+      7.8
+     ],
+     "size": [
+      7.6,
+      5.2,
+      7.8
+     ]
+    },
+    {
+     "tag": "DW-202",
+     "name": "Belt filter fines + cuci cake",
+     "units": 2,
+     "pos": [
+      56.7,
+      32.1,
+      3.5
+     ],
+     "size": [
+      65.0,
+      28.6,
+      3.5
+     ]
+    },
+    {
+     "tag": "ME-201",
+     "name": "Washing drum / log washer",
+     "units": 2,
+     "pos": [
+      -103.9,
+      50.3,
+      7.2
+     ],
+     "size": [
+      16.8,
+      27.4,
+      7.2
+     ]
+    },
+    {
+     "tag": "P-201",
+     "name": "Pompa air cuci",
+     "units": 1,
+     "pos": [
+      -68.0,
+      12.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "P-202",
+     "name": "Pompa slurry fines",
+     "units": 1,
+     "pos": [
+      -62.0,
+      30.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "P-203",
+     "name": "Pompa larutan leach fines",
+     "units": 1,
+     "pos": [
+      -2.0,
+      -60.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "P-204",
+     "name": "Pompa filtrat ke PN-501",
+     "units": 1,
+     "pos": [
+      100.0,
+      30.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "PN-901",
+     "name": "Kolam air proses (loop cuci)",
+     "units": 1,
+     "pos": [
+      -100.0,
+      -5.0,
+      3.1
+     ],
+     "size": [
+      56.0,
+      56.0,
+      3.1
+     ]
+    },
+    {
+     "tag": "SC-201",
+     "name": "Desliming screen / hydrocyclone (cut 250 µm)",
+     "units": 2,
+     "pos": [
+      -81.5,
+      49.4,
+      8.1
+     ],
+     "size": [
+      10.1,
+      25.7,
+      8.1
+     ]
+    },
+    {
+     "tag": "TK-201",
+     "name": "Tangki agitated leach fines",
+     "units": 6,
+     "pos": [
+      66.7,
+      -49.9,
+      23.2
+     ],
+     "size": [
+      130.3,
+      21.1,
+      23.2
+     ]
+    }
+   ]
+  },
+  "3": {
+   "name": "Agglomeration + Curing",
+   "glb": "area_3.glb",
+   "L": 300,
+   "W": 160,
+   "world": {
+    "cx": -953.4028027308641,
+    "cy": 386.5971972691359,
+    "ang": 130,
+    "zmin": 629.2,
+    "zmax": 629.2
+   },
+   "equipment": [
+    {
+     "tag": "AG-301",
+     "name": "Agglomeration drum",
+     "units": 2,
+     "pos": [
+      -79.9,
+      0.3,
+      6.2
+     ],
+     "size": [
+      16.8,
+      36.4,
+      6.2
+     ]
+    },
+    {
+     "tag": "B-301",
+     "name": "Silo binder gypsum",
+     "units": 1,
+     "pos": [
+      -59.5,
+      50.0,
+      26.7
+     ],
+     "size": [
+      11.1,
+      10.0,
+      26.7
+     ]
+    },
+    {
+     "tag": "CV-301",
+     "name": "Conveyor stack-feed",
+     "units": 1,
+     "pos": [
+      51.5,
+      0.1,
+      12.9
+     ],
+     "size": [
+      193.0,
+      3.2,
+      12.9
+     ]
+    },
+    {
+     "tag": "FD-301",
+     "name": "Tangki asam H2SO4 98%",
+     "units": 1,
+     "pos": [
+      -114.8,
+      -50.0,
+      11.0
+     ],
+     "size": [
+      17.7,
+      17.2,
+      11.0
+     ]
+    },
+    {
+     "tag": "ME-301",
+     "name": "Screw feeder binder",
+     "units": 1,
+     "pos": [
+      -73.0,
+      33.5,
+      6.4
+     ],
+     "size": [
+      26.6,
+      33.5,
+      3.8
+     ]
+    },
+    {
+     "tag": "P-301",
+     "name": "Pompa dosing asam aglomerasi",
+     "units": 1,
+     "pos": [
+      -96.0,
+      -48.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "P-302",
+     "name": "Pompa air aglomerasi",
+     "units": 1,
+     "pos": [
+      -60.0,
+      -40.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    }
+   ]
+  },
+  "5": {
+   "name": "Heap leach pad PD-501",
+   "glb": "area_5.glb",
+   "L": 1280,
+   "W": 350,
+   "world": {
+    "cx": -733.4028027308641,
+    "cy": 106.5971972691359,
+    "ang": 30,
+    "zmin": 582.6,
+    "zmax": 614.6
+   },
+   "equipment": [
+    {
+     "tag": "C-501",
+     "name": "Blower aerasi heap",
+     "units": 1,
+     "pos": [
+      634.0,
+      -150.5,
+      3.4
+     ],
+     "size": [
+      5.0,
+      4.0,
+      2.8
+     ]
+    },
+    {
+     "tag": "P-501",
+     "name": "Pompa irigasi",
+     "units": 1,
+     "pos": [
+      633.9,
+      150.0,
+      2.4
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "P-502",
+     "name": "Pompa collection PLS",
+     "units": 1,
+     "pos": [
+      -648.1,
+      -185.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "PD-401",
+     "name": "Curing cell (in-place di heap pad, 3 hari)",
+     "units": 1,
+     "pos": [
+      585.0,
+      0.0,
+      7.2
+     ],
+     "size": [
+      30.0,
+      330.0,
+      6.6
+     ]
+    },
+    {
+     "tag": "PD-501",
+     "name": "Heap leach pad + liner",
+     "units": 2,
+     "pos": [
+      30.0,
+      0.0,
+      7.2
+     ],
+     "size": [
+      1080.0,
+      330.0,
+      6.6
+     ]
+    },
+    {
+     "tag": "SK-401",
+     "name": "Stacker",
+     "units": 1,
+     "pos": [
+      606.7,
+      0.0,
+      13.9
+     ],
+     "size": [
+      44.9,
+      6.9,
+      13.3
+     ]
+    }
+   ]
+  },
+  "5b": {
+   "name": "Kolam PLS + raffinate + event",
+   "glb": "area_5b.glb",
+   "L": 240,
+   "W": 240,
+   "world": {
+    "cx": -553.4028027308641,
+    "cy": -413.4028027308641,
+    "ang": 10,
+    "zmin": 527.3,
+    "zmax": 527.3
+   },
+   "equipment": [
+    {
+     "tag": "P-504",
+     "name": "Pompa PLS ke SX",
+     "units": 1,
+     "pos": [
+      -5.1,
+      4.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "PN-501",
+     "name": "Kolam PLS",
+     "units": 1,
+     "pos": [
+      -60.0,
+      55.0,
+      3.1
+     ],
+     "size": [
+      112.0,
+      112.0,
+      3.1
+     ]
+    },
+    {
+     "tag": "PN-502",
+     "name": "Kolam raffinate / suplai larutan leach",
+     "units": 1,
+     "pos": [
+      60.0,
+      55.0,
+      3.1
+     ],
+     "size": [
+      112.0,
+      112.0,
+      3.1
+     ]
+    }
+   ]
+  },
+  "6": {
+   "name": "Solvent extraction",
+   "glb": "area_6.glb",
+   "L": 180,
+   "W": 120,
+   "world": {
+    "cx": -873.4028027308641,
+    "cy": -353.4028027308641,
+    "ang": 30,
+    "zmin": 564.8,
+    "zmax": 564.8
+   },
+   "equipment": [
+    {
+     "tag": "FD-601",
+     "name": "Tangki organik loaded",
+     "units": 1,
+     "pos": [
+      35.2,
+      30.0,
+      9.5
+     ],
+     "size": [
+      13.7,
+      13.2,
+      9.5
+     ]
+    },
+    {
+     "tag": "FD-602",
+     "name": "Tangki organik lean + make-up",
+     "units": 1,
+     "pos": [
+      35.2,
+      5.0,
+      9.5
+     ],
+     "size": [
+      13.7,
+      13.2,
+      9.5
+     ]
+    },
+    {
+     "tag": "MS-601",
+     "name": "Mixer-settler ekstraksi",
+     "units": 4,
+     "pos": [
+      -23.9,
+      -15.9,
+      5.2
+     ],
+     "size": [
+      42.7,
+      60.5,
+      5.2
+     ]
+    },
+    {
+     "tag": "MS-602",
+     "name": "Mixer-settler stripping",
+     "units": 2,
+     "pos": [
+      -22.9,
+      32.3,
+      5.2
+     ],
+     "size": [
+      44.7,
+      30.0,
+      5.2
+     ]
+    },
+    {
+     "tag": "P-601",
+     "name": "Pompa loop organik",
+     "units": 1,
+     "pos": [
+      49.9,
+      18.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    }
+   ]
+  },
+  "7": {
+   "name": "Tankhouse EW + Finishing",
+   "glb": "area_7.glb",
+   "L": 160,
+   "W": 80,
+   "world": {
+    "cx": -653.4028027308641,
+    "cy": -193.4028027308641,
+    "ang": 30,
+    "zmin": 580.1,
+    "zmax": 580.1
+   },
+   "equipment": [
+    {
+     "tag": "C-701",
+     "name": "Fan ventilasi sel EW",
+     "units": 4,
+     "pos": [
+      -15.0,
+      0.0,
+      17.0
+     ],
+     "size": [
+      92.4,
+      2.4,
+      1.0
+     ]
+    },
+    {
+     "tag": "E-701",
+     "name": "Pendingin elektrolit",
+     "units": 1,
+     "pos": [
+      -20.0,
+      -30.0,
+      2.8
+     ],
+     "size": [
+      8.0,
+      4.0,
+      2.8
+     ]
+    },
+    {
+     "tag": "FD-701",
+     "name": "Tangki elektrolit rich",
+     "units": 1,
+     "pos": [
+      -59.8,
+      30.0,
+      8.2
+     ],
+     "size": [
+      11.7,
+      11.2,
+      8.2
+     ]
+    },
+    {
+     "tag": "FD-702",
+     "name": "Tangki elektrolit spent + make-up",
+     "units": 1,
+     "pos": [
+      -44.8,
+      30.0,
+      8.2
+     ],
+     "size": [
+      11.7,
+      11.2,
+      8.2
+     ]
+    },
+    {
+     "tag": "ME-701",
+     "name": "Sel electrowinning",
+     "units": 155,
+     "pos": [
+      -18.2,
+      0.0,
+      4.7
+     ],
+     "size": [
+      113.2,
+      22.5,
+      4.1
+     ]
+    },
+    {
+     "tag": "ME-702",
+     "name": "Crane panen katoda",
+     "units": 1,
+     "pos": [
+      -20.0,
+      0.0,
+      12.0
+     ],
+     "size": [
+      64.2,
+      34.0,
+      5.7
+     ]
+    },
+    {
+     "tag": "ME-801",
+     "name": "Stasiun cuci katoda",
+     "units": 1,
+     "pos": [
+      50.0,
+      8.0,
+      3.7
+     ],
+     "size": [
+      6.0,
+      4.0,
+      3.1
+     ]
+    },
+    {
+     "tag": "ME-802",
+     "name": "Mesin stripping katoda",
+     "units": 1,
+     "pos": [
+      62.0,
+      8.0,
+      5.3
+     ],
+     "size": [
+      14.0,
+      5.2,
+      4.7
+     ]
+    },
+    {
+     "tag": "ME-803",
+     "name": "QC, penimbangan & bundling",
+     "units": 1,
+     "pos": [
+      64.0,
+      -8.0,
+      2.2
+     ],
+     "size": [
+      10.0,
+      2.0,
+      1.6
+     ]
+    },
+    {
+     "tag": "P-701",
+     "name": "Pompa elektrolit",
+     "units": 1,
+     "pos": [
+      -32.1,
+      30.0,
+      1.8
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "P-801",
+     "name": "Pompa air cuci katoda",
+     "units": 1,
+     "pos": [
+      49.9,
+      -12.0,
+      2.4
+     ],
+     "size": [
+      3.7,
+      1.2,
+      1.8
+     ]
+    },
+    {
+     "tag": "RC-701",
+     "name": "Rectifier",
+     "units": 1,
+     "pos": [
+      -52.2,
+      -30.0,
+      7.2
+     ],
+     "size": [
+      24.5,
+      11.0,
+      7.2
+     ]
+    }
+   ]
+  },
+  "9": {
+   "name": "Netralisasi",
+   "glb": "area_9.glb",
+   "L": 120,
+   "W": 80,
+   "world": {
+    "cx": -373.4028027308641,
+    "cy": -293.4028027308641,
+    "ang": 100,
+    "zmin": 525.5,
+    "zmax": 525.5
+   },
+   "equipment": [
+    {
+     "tag": "C-901",
+     "name": "Cooling tower",
+     "units": 1,
+     "pos": [
+      35.5,
+      -22.0,
+      9.8
+     ],
+     "size": [
+      11.1,
+      10.1,
+      9.8
+     ]
+    },
+    {
+     "tag": "FD-901",
+     "name": "Tangki netralisasi (bleed PN-502 + purge)",
+     "units": 2,
+     "pos": [
+      -9.0,
+      10.1,
+      10.7
+     ],
+     "size": [
+      30.3,
+      8.6,
+      10.7
+     ]
+    },
+    {
+     "tag": "ME-901",
+     "name": "Unit persiapan susu kapur",
+     "units": 1,
+     "pos": [
+      31.5,
+      10.1,
+      19.8
+     ],
+     "size": [
+      27.1,
+      8.2,
+      19.8
+     ]
+    }
+   ]
+  }
+ }
+}

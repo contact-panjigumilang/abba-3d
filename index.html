@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PT ABBA Indonesia · Pabrik Copper Cathode Sungai Mak</title>
+<meta name="description" content="Dashboard 3D pabrik copper cathode 50.000 t/thn (heap leach - SX - EW) di Sungai Mak, Bone Bolango: neraca massa dan neraca panas per alat.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Tampilan 3D pabrik"></canvas>
+<header id="top"><div id="head">
+  <button id="back" aria-label="Kembali" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
+  <div id="crumb" class="brand">PT ABBA Indonesia</div>
+</div>
+  <button id="home" aria-label="Tampilkan seluruh tapak" title="Seluruh tapak"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg><span>Seluruh tapak</span></button>
+</header>
+<div id="pins" aria-hidden="false"></div>
+<div id="loading"><div><img src="logo.svg" alt="" width="64" height="64"><b>PT ABBA Indonesia</b>Memuat terrain Sungai Mak dan model pabrik…</div></div>
+<section id="sheet" class="peek" aria-label="Panel informasi">
+  <button id="grab" aria-label="Buka atau tutup panel"><i></i></button>
+  <div id="sheet-body"></div>
+</section>
+<footer id="attr"></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" role="img" aria-label="Logo PT ABBA Indonesia">
+  <!-- Logo PT ABBA (dari referensi user): huruf A biru tua + sapuan tembaga yang memotong kaki kiri; celah putih = mask -->
+  <defs><mask id="gap" maskUnits="userSpaceOnUse" x="-10" y="-10" width="400" height="140"><rect x="-10" y="-10" width="400" height="140" fill="#fff"/><path d="M1 97 C20 74 50 58 92 54 C58 63 34 78 15 99 Z" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/></mask></defs>
+  <g><path mask="url(#gap)" fill-rule="evenodd" fill="#13294B" d="M45 8 H55 L96 90 H79 L67 66 H33 L21 90 H4 Z M50 31 L62.5 57 H37.5 Z"/><path fill="#D27B2E" d="M1 97 C20 74 50 58 92 54 C58 63 34 78 15 99 Z"/></g>
+  <text x="112" y="58" font-family="Barlow, 'Segoe UI', sans-serif" font-weight="700" font-size="46" letter-spacing="-1" fill="#13294B">ABBA</text>
+  <text x="113" y="82" font-family="Barlow, 'Segoe UI', sans-serif" font-weight="500" font-size="17" fill="#4f5d56">PT ABBA Indonesia</text>
+</svg>
