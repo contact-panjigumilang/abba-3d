@@ -40,6 +40,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pin.mini .nm { display: none; } .pin.mini .lbl { padding: 4px; }
 .pin.eq .lbl { padding: 4px 9px; color: var(--accent); font-weight: 700; }
 .pin.eq .stem { height: 9px; }
+.pin.road { pointer-events: none; } .pin.road .lbl { padding: 3px 9px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.88); } .pin.road .dot { border-color: var(--muted); }
 .pin:hover .lbl, .pin:focus-visible .lbl { background: var(--accent); color: #fff; }
 .pin:hover .no, .pin:focus-visible .no { background: #fff; color: var(--accent); }
 
@@ -48,9 +49,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #loading b { display: block; color: var(--ink); font-size: 22px; letter-spacing: -.02em; margin-bottom: 4px; }
 
 /* panel bawah (HP) / samping (desktop) */
-#sheet { z-index: 2; position: fixed; left: 0; right: 0; bottom: 0; height: 88vh; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgba(16,35,26,.14); transition: transform 240ms var(--ease); display: flex; flex-direction: column; }
-#sheet.peek { transform: translateY(calc(88vh - var(--peek))); } #sheet.half { transform: translateY(40vh); } #sheet.full { transform: translateY(0); }
-#grab { padding: 10px 0 6px; display: flex; justify-content: center; cursor: grab; touch-action: none; border: 0; background: none; width: 100%; } #grab i { width: 40px; height: 4px; border-radius: 2px; background: #c4ccc8; }
+#sheet { z-index: 2; position: fixed; left: 0; right: 0; bottom: 0; height: 72vh; will-change: transform; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgba(16,35,26,.14); transition: transform 460ms cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; }
+#sheet.drag { transition: none; }
+#sheet.peek { transform: translateY(calc(72vh - var(--peek))); } #sheet.half { transform: translateY(28vh); } #sheet.full { transform: translateY(0); }
+#grab { padding: 12px 0 12px; margin-bottom: -6px; display: flex; justify-content: center; cursor: grab; touch-action: none; border: 0; background: none; width: 100%; } #grab i { width: 40px; height: 4px; border-radius: 2px; background: #c4ccc8; transition: width 200ms var(--ease), background-color 200ms var(--ease); } #grab:hover i, #sheet.drag #grab i { width: 52px; background: #9aa59f; }
 #sheet-body { overflow-y: auto; padding: 2px 20px calc(env(safe-area-inset-bottom) + 28px); flex: 1; overscroll-behavior: contain; }
 h2 { font-size: var(--t-head); line-height: 1.2; font-weight: 700; margin: 2px 0 2px; letter-spacing: -.02em; }
 .sub { color: var(--muted); font-size: var(--t-sm); margin: 0 0 14px; }
@@ -141,3 +143,10 @@ svg.pfd { width: 100%; max-width: 330px; height: auto; display: block; margin: 2
 .streams b { color: var(--accent); } .streams .nm { line-height: 1.35; } .streams small { display: block; color: var(--muted); font-size: 12px; }
 .streams .v { text-align: right; font-weight: 600; white-space: nowrap; } .streams a { color: var(--accent); font-weight: 600; text-underline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .streams li { animation: none; } }
+
+/* buka-tutup "Sumber dan asumsi": tinggi beranimasi (Chrome/Edge baru; browser lain langsung terbuka) */
+:root { interpolate-size: allow-keywords; }
+.src::details-content { height: 0; overflow: clip; transition: height 300ms var(--ease), content-visibility 300ms allow-discrete; }
+.src[open]::details-content { height: auto; }
+#tabc { transition: height 260ms var(--ease); }
+@media (prefers-reduced-motion: reduce) { #sheet { transition: none; } .src::details-content { transition: none; } }

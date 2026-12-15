@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,6 +19,35 @@ const ORDER = ['0', '1', '2', '3', '5', '5b', '6', '7', '9', '9b'];
 $('#attr').textContent = 'DEMNAS © BIG · Sentinel-2 cloudless © EOX';   // versi lengkap di catatan panel
 
 // ---------- renderer, scene ----------
+// butiran permukaan: value noise 3D di koordinat dunia (tanpa UV, jadi tidak ada sambungan seperti triplanar),
+// kuat di material kasar (beton, tanah, aspal), hilang di logam licin. Dua oktaf: 1,1 m dan 0,27 m.
+function grain(m) {
+  if (!m || !m.isMeshStandardMaterial || m.transparent || m.userData.grain) return; m.userData.grain = 1;
+  const soil = m.userData.soil ? new THREE.Color('#9b7a58') : null;
+  m.customProgramCacheKey = () => soil ? 'grain-soil' : 'grain';
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP;').replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 gp4 = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        gp4 = instanceMatrix * gp4;
+      #endif
+      vGP = (modelMatrix * gp4).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vGP;
+      float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      float gn = vn(vGP * 0.9) * 0.6 + vn(vGP * 3.7) * 0.4 - 0.5;
+      diffuseColor.rgb *= 1.0 + gn * 0.3 * roughness * (1.0 - metalness);`);
+    if (soil) sh.vertexShader = sh.vertexShader.replace('varying vec3 vGP;', 'varying vec3 vGP;\nattribute float cut;\nvarying float vCut;').replace('vGP = (modelMatrix * gp4).xyz;', 'vGP = (modelMatrix * gp4).xyz; vCut = cut;');
+    if (soil) sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vGP;', 'varying vec3 vGP;\nvarying float vCut;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      float st = vCut * smoothstep(0.9, 0.7, inverseTransformDirection(normal, viewMatrix).y);   // hanya lahan digali/ditimbun, mulai ~26 derajat
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${soil.r.toFixed(4)}, ${soil.g.toFixed(4)}, ${soil.b.toFixed(4)}) * (0.9 + 0.5 * gn), st);`);
+  };
+  m.needsUpdate = true;
+}
 const mobile = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
@@ -58,9 +91,10 @@ const geo = new THREE.PlaneGeometry(size, size, n - 1, n - 1); geo.rotateX(-Math
 const pos = geo.attributes.position;
 for (let i = 0; i < pos.count; i++) pos.setY(i, T.z0 + h[i] * T.dz);
 geo.computeVertexNormals();
+geo.setAttribute('cut', new THREE.BufferAttribute(new Uint8Array(await (await fetch('data/terrain_cut.bin', NC)).arrayBuffer()), 1, true));   // 1 = lahan digali/ditimbun
 const tex = await new THREE.TextureLoader().loadAsync('data/terrain.jpg');
 tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-const tmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 });
+const tmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }); tmat.userData.soil = 1;   // lereng curam (galian/timbunan) = tanah, bukan foto satelit yang tertarik
 tmat.onBeforeCompile = (sh) => {        // lereng galian/timbunan >±40° di dalam tapak: muka batu laterit berlapis, supaya tekstur tidak melar
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN; varying float vWY; varying vec3 vWP;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = normal; vWY = position.y; vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -154,7 +188,7 @@ for (const id of ORDER) {
     if (id === '9b') o.position.set(0, 12, 0);
     tilt.add(o); anchors[tag] = o;
   });
-  if (id !== '9b') loader.loadAsync(`data/models/area_${id}.glb`).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); tilt.add(g.scene); dirty = true; }).catch(() => placeholder(a));
+  if (id !== '9b') loader.loadAsync(`data/models/area_${id}.glb`).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; [o.material].flat().forEach(grain); } }); tilt.add(g.scene); dirty = true; }).catch(() => placeholder(a));
 }
 // papan nama PT ABBA di gerbang kompleks kantor (lokal Sculta x 123, y -28, menghadap +x = arah datang dari camp)
 {
@@ -217,12 +251,88 @@ function buildLinks() {
   const area = (t) => anchors[t]?.userData.area ?? EQ[t]?.area, inRect = (a, x, y) => { const r = THREE.MathUtils.degToRad(a.ang), dx = x - a.cx, dy = y - a.cy;
     return Math.abs(dx * Math.cos(r) + dy * Math.sin(r)) <= a.L / 2 && Math.abs(-dx * Math.sin(r) + dy * Math.cos(r)) <= a.W / 2; };
   const tint = (n) => /PLS/.test(n) ? '#2f6f6a' : /lektrolit/.test(n) ? '#2b5c8f' : /^Asam/.test(n) ? '#b8922a' : /lurry|Cake|Bleed/.test(n) ? '#6b5440' : /Air/.test(n) ? '#5d6a73' : '#2c3a33';
-  let nPipe = 0; const bundle = {}, legs = [], sleepers = [], gal = new THREE.MeshStandardMaterial({ color: '#b9bcbc', roughness: 0.6, metalness: 0.3 });
+  let nPipe = 0; const bundle = {}, legs = [], sleepers = [], posts = [], gal = new THREE.MeshStandardMaterial({ color: '#b9bcbc', roughness: 0.6, metalness: 0.3 });
+  // pipa antar-area mengikuti jaringan jalan (koridor pipa di satu sisi jalan, di atas bantalan beton tiap ~10 m), bukan rute sendiri-sendiri
+  const RG = {}; (D.roads || []).forEach((r, i) => { (RG[r.a] ??= []).push([r.b, i, 1]); (RG[r.b] ??= []).push([r.a, i, -1]); });
+  const roadPath = (a, b) => { const dist = { [a]: 0 }, prev = {}, Q = new Set(Object.keys(RG));
+    for (;;) { let u = null; for (const q of Q) if (dist[q] !== undefined && (u === null || dist[q] < dist[u])) u = q; if (u === null || u === b) break; Q.delete(u);
+      for (const [v, i, dir] of RG[u]) { const nd = dist[u] + D.roads[i].L; if (nd < (dist[v] ?? Infinity)) { dist[v] = nd; prev[v] = [u, i, dir]; } } }
+    if (!prev[b]) return null; const out = []; for (let v = b; v !== a; v = prev[v][0]) out.unshift([prev[v][1], prev[v][2]]); return out; };
+  const slots = {}, pipes = [];
+  for (const [id, s] of Object.entries(D.streams)) {
+    const A = area(s.src), B = area(s.dst);
+    if (!A || !B || A === B || !(s.total > 1) || s.solid / s.total > 0.7) continue;
+    const rp = roadPath(A, B); if (!rp) { console.warn('pipa tanpa jalan', id, A, B); continue; }
+    pipes.push([id, s, A, B, rp.map(([i, dir]) => [i, dir, slots[i] = (slots[i] ?? -1) + 1])]);
+  }
+  const side = (r, k) => r.w / 2 + 2.5 + k * 1.0;   // jarak sumbu pipa ke-k dari sumbu jalan
+  const nrm = (P, j) => { const [xa, ya] = P[Math.max(0, j - 1)], [xb, yb] = P[Math.min(P.length - 1, j + 1)], l = Math.hypot(xb - xa, yb - ya) || 1; return [-(yb - ya) / l, (xb - xa) / l]; };   // normal kiri arah maju
+  // lintasan offset di sisi dalam tikungan tajam (switchback) memotong dirinya sendiri: loop dibuang, lajur memotong di titik silang
+  const unloop = (L) => { const X = (a, b, c, e) => { const d = (b.x - a.x) * (e.z - c.z) - (b.z - a.z) * (e.x - c.x); if (Math.abs(d) < 1e-9) return null;
+      const t = ((c.x - a.x) * (e.z - c.z) - (c.z - a.z) * (e.x - c.x)) / d, u = ((c.x - a.x) * (b.z - a.z) - (c.z - a.z) * (b.x - a.x)) / d; return t > 0 && t < 1 && u > 0 && u < 1 ? a.clone().lerp(b, t) : null; };
+    for (let i = 0; i < L.length - 3; i++) for (let j = Math.min(L.length - 2, i + 80); j > i + 1; j--) { const q = X(L[i], L[i + 1], L[j], L[j + 1]); if (q) { q.j = L[i].j; L.splice(i + 1, j - i, q); break; } }
+    return L; };
+  // jembatan pipa: lajur yang melintas di atas badan jalan (jalan lain, atau kaki switchback yang berdekatan) dinaikkan 6 m di atas jalan
+  const RH = new Map(); D.roads.forEach((r, i) => r.pts.forEach(([x, y, z], rj) => { const k = Math.round(x / 20) + ',' + Math.round(y / 20); (RH.get(k) || RH.set(k, []).get(k)).push([x, y, z, r.w, i, rj]); }));
+  const roadZ = (x, y, skip, j) => {   // skip: jalan milik lajur ini, diabaikan hanya di sekitar indeks j (kaki switchback lain tetap dihitung)
+    let z = null; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [px, py, pz, w, ri, rj] of RH.get((Math.round(x / 20) + a) + ',' + (Math.round(y / 20) + b)) || []) if (!(ri === skip && Math.abs(rj - j) < 8) && Math.hypot(px - x, py - y) < w / 2 + 4) z = Math.max(z ?? pz, pz); return z; };
+  const bridge = (L, skip = -1, tops = null) => { if (tops) { L.forEach((p) => { const t = tops[p.j]; if (!t) return; p.y = Math.max(p.y, t.top); if (t.end) { const g = heightAt(p.x, -p.z); posts.push([new THREE.Vector3(p.x, (p.y + g) / 2 - 0.3, p.z), p.y - g - 0.3]); } }); return L; }
+    const on = L.map((p) => roadZ(p.x, -p.z, skip, p.j)), m = on.map((z, j) => on[j] !== null || on[j - 1] != null || on[j + 1] != null);
+    for (let j = 0; j < L.length; ) { if (!m[j]) { j++; continue; } let e = j; while (e + 1 < L.length && m[e + 1]) e++;
+      const top = Math.max(...on.slice(j, e + 1).filter((z) => z !== null)) + 6.5;
+      for (let q = j; q <= e; q++) L[q].y = Math.max(L[q].y, top);
+      for (const q of [j, e]) posts.push([new THREE.Vector3(L[q].x, (L[q].y + heightAt(L[q].x, -L[q].z)) / 2 - 0.3, L[q].z), L[q].y - heightAt(L[q].x, -L[q].z) - 0.3]);
+      j = e + 1; }
+    return L; };
+  // jembatan per bundel: satu keputusan per titik jalan j untuk semua lajur (diuji di lajur terdalam, tengah, terluar), jadi bundel naik-turun bersama
+  const TOPS = {}, topsOf = (i) => TOPS[i] ??= (() => { const r = D.roads[i], P = r.pts, raw = P.map(([x, y], j) => { const [nx, ny] = nrm(P, j); let z = null;
+      for (const k of [0, slots[i] / 2, slots[i]]) { const q = roadZ(x + nx * side(r, k), y + ny * side(r, k), i, j); if (q !== null) z = Math.max(z ?? q, q); } return z; });
+    const t = P.map(() => null); for (let j = 0; j < P.length; ) { if (raw[j] === null) { j++; continue; } let e = j; while (e + 1 < P.length && raw[e + 1] !== null) e++;
+      const a0 = Math.max(0, j - 1), a1 = Math.min(P.length - 1, e + 1), top = Math.max(...raw.slice(j, e + 1)) + 6.5; for (let q = a0; q <= a1; q++) t[q] = { top, end: q === a0 || q === a1 }; j = e + 1; }
+    return t; })();
+  const BH = {}, bundleH = (i, j) => { const k = i + ':' + j; if (BH[k] !== undefined) return BH[k]; const r = D.roads[i], [x, y, z] = r.pts[j], [nx, ny] = nrm(r.pts, j);
+    let hb = z; for (let q = -0.6; q <= slots[i] + 0.6; q += 0.5) hb = Math.max(hb, heightAt(x + nx * side(r, q), y + ny * side(r, q))); return (BH[k] = hb); };   // bundel rata melintang
+  // pipa di dalam platform berbelok siku mengikuti sumbu platform (bukan diagonal): titik belok = (u tepi, v alat)
+  const corner = (id2, p, e) => { const a = AREAS[id2], r = THREE.MathUtils.degToRad(a.ang), c = Math.cos(r), sn = Math.sin(r), L = (q) => { const dx = q.x - a.cx, dy = -q.z - a.cy; return [dx * c + dy * sn, -dx * sn + dy * c]; };
+    const [, vp] = L(p), [ue] = L(e); return new THREE.Vector3(a.cx + ue * c - vp * sn, 0, -(a.cy + ue * sn + vp * c)); };
+  // titik di keliling tapak (tepi + 4 m + 1 m per slot) dari P ke Q lewat arah terpendek
+  const perim = (id2, P, Q, k) => { const a = AREAS[id2], r = THREE.MathUtils.degToRad(a.ang), c = Math.cos(r), sn = Math.sin(r), hu = a.L / 2 + 4 + k, hv = a.W / 2 + 4 + k, per = 4 * (hu + hv);
+    const lo = (p) => { const dx = p.x - a.cx, dy = -p.z - a.cy; return [dx * c + dy * sn, -dx * sn + dy * c]; }, gl = (u, v) => [a.cx + u * c - v * sn, a.cy + u * sn + v * c];
+    const tOf = ([u, v]) => { const fu = Math.abs(u) / hu, fv = Math.abs(v) / hv; if (fu >= fv) { const vv = THREE.MathUtils.clamp(v, -hv, hv); return u > 0 ? hv + vv : 2 * hv + 2 * hu + hv - vv; } const uu = THREE.MathUtils.clamp(u, -hu, hu); return v > 0 ? 2 * hv + hu - uu : 4 * hv + 3 * hu + uu; };
+    const at = (t) => { t = ((t % per) + per) % per; if (t < 2 * hv) return [hu, t - hv]; t -= 2 * hv; if (t < 2 * hu) return [hu - t, hv]; t -= 2 * hu; if (t < 2 * hv) return [-hu, hv - t]; t -= 2 * hv; return [-hu + t, -hv]; };
+    let t0 = tOf(lo(P)), t1 = tOf(lo(Q)), dt = ((t1 - t0) % per + per) % per; if (dt > per / 2) dt -= per;
+    const out = []; for (let i = 0, n = Math.max(2, Math.ceil(Math.abs(dt) / 6)); i <= n; i++) { const [x, y] = gl(...at(t0 + dt * i / n)); out.push(new THREE.Vector3(x, heightAt(x, y) + 0.95, -y)); if (i % 2) sleepers.push([new THREE.Vector3(x, heightAt(x, y) + 0.25, -y), Math.atan2(...gl(...at(t0 + dt * i / n + 1)).map((v, q) => v - [x, y][q]).reverse()) + Math.PI / 2, 1.6]); }
+    return out; };
+  for (const [id, s, A, B, seq] of pipes) {
+    const p0 = world(anchors[s.src]), p1 = world(anchors[s.dst]), V3 = (x, y, z) => new THREE.Vector3(x, y, z), pts = [];
+    const fl = (id2) => world(AREAS[id2].node).y, rd = (i, dir, k) => { const r = D.roads[i], o = side(r, k);
+      const L = bridge(unloop(r.pts.map(([x, y], j) => { const [nx, ny] = nrm(r.pts, j); return Object.assign(V3(x + nx * o, bundleH(i, j) + 0.95, -(y + ny * o)), { j }); })), i, topsOf(i));
+      return dir > 0 ? L : L.reverse(); };
+    const legsR = seq.map(([i, dir, k]) => rd(i, dir, k));
+    legsR.forEach((L) => { for (let j = 1; j < L.length - 1; j += 2) if (L[j].y - heightAt(L[j].x, -L[j].z) < 3) sleepers.push([new THREE.Vector3(L[j].x, L[j].y - 0.7, L[j].z), Math.atan2(L[j + 1].x - L[j - 1].x, L[j + 1].z - L[j - 1].z), 1.2]); });
+    // dari alat: riser ke rak di atas lantai area, lalu ke titik awal koridor di tepi platform
+    const e0 = legsR[0][0];
+    if (A === '5b') { const q = V3(p0.x + (e0.x - p0.x) * 0.55, 0, p0.z + (e0.z - p0.z) * 0.55); pts.push(V3(q.x, fl(A) + 0.3, q.z), V3(q.x, Math.max(e0.y, fl(A) + 2), q.z)); }   // kolam: hisap pompa di tepi
+    else { const c = corner(A, p0, e0), hA = Math.max(clearH(A, p0, [c.x, -c.z], fl(A) + 7), clearH(A, c, [e0.x, -e0.z], fl(A) + 7)); pts.push(V3(p0.x, fl(A) + 1, p0.z), V3(p0.x, hA, p0.z), V3(c.x, hA, c.z), V3(e0.x, hA, e0.z)); }
+    legsR.forEach((L, j) => {
+      if (j) pts.push(...bridge(perim(D.roads[seq[j][0]][seq[j][1] > 0 ? 'a' : 'b'], pts.at(-1), L[0], seq[j][2])));   // platform antara: menyusur tepi platform, tidak menyeberangi gedung
+      pts.push(...L.filter((p, k) => k % 2 === 0 || k === L.length - 1));
+    });
+    const e1 = pts.at(-1);
+    if (B === '5b') { const q = V3(p1.x + (e1.x - p1.x) * 0.55, 0, p1.z + (e1.z - p1.z) * 0.55); pts.push(V3(q.x, Math.max(e1.y, fl(B) + 2), q.z), V3(q.x, fl(B) + 0.3, q.z)); }   // kolam: pipa berakhir di tepi, mencurah ke kolam
+    else { const c = corner(B, p1, e1), hB = Math.max(clearH(B, p1, [c.x, -c.z], fl(B) + 7), clearH(B, c, [e1.x, -e1.z], fl(B) + 7)); pts.push(V3(e1.x, hB, e1.z), V3(c.x, hB, c.z), V3(p1.x, hB, p1.z), V3(p1.x, fl(B) + 1, p1.z)); }
+    const r = THREE.MathUtils.clamp(0.12 + Math.sqrt(s.total) / 110, 0.15, 0.45);
+    // ruas lurus panjang dipecah tiap 5 m supaya kurva tidak melengkung/melayang di antara titik yang berjauhan
+    const dense = pts.flatMap((p, i) => { if (!i) return [p]; const q = pts[i - 1], n = Math.ceil(p.distanceTo(q) / 5); return Array.from({ length: n }, (_, t) => q.clone().lerp(p, (t + 1) / n)); });
+    pts.length = 0; pts.push(...dense);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.1), pts.length * 3, r, 10), new THREE.MeshStandardMaterial({ color: tint(s.name), roughness: 0.45 }));
+    mesh.castShadow = mesh.receiveShadow = true; mesh.name = id; scene.add(mesh);
+  }
   for (const [id, s] of Object.entries(D.streams)) {
     const A = area(s.src), B = area(s.dst);
     if (!A || !B || A === B || !(s.total > 1)) continue;
     const solid = s.solid / s.total > 0.7, p0 = world(anchors[s.src]), p1 = world(anchors[s.dst]);
-    if (solid && B === '9b') continue;          // cake ke TSF diangkut truk lewat jalan angkut, bukan conveyor
+    if (!solid || B === '9b') continue;          // pipa sudah di atas; cake ke TSF diangkut truk lewat jalan angkut, bukan conveyor
     const key = [A, B].sort().join('-'), k = bundle[key] = (bundle[key] ?? -1) + 1, pl = 1.4 + 1.3 * (nPipe++ % 3);   // tiga level bantalan: pipa yang bersilangan lewat atas/bawah, tidak saling tembus
     // jalur denah: A* di grid 20 m, hindari area lain (+20 m), biaya naik-turun besar supaya mengikuti kontur; lalu dihaluskan (Chaikin)
     // di dalam area: lurus dari alat ke tepi terdekat (di atas puncak alat, tidak menembus model); A* hanya di luar semua area
@@ -260,17 +370,14 @@ function buildLinks() {
       const sh = new THREE.Shape([new THREE.Vector2(-0.8, -1.3), new THREE.Vector2(0.8, -1.3), new THREE.Vector2(0.8, 1.3), new THREE.Vector2(-0.8, 1.3)]);
       mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { steps: segs, extrudePath: curve, bevelEnabled: false }), gal);
       for (let i = 2; i < pts.length - 1; i += 3) legs.push([pts[i], pts[i].y - heightAt(pts[i].x, -pts[i].z)]);
-    } else {
-      const r = THREE.MathUtils.clamp(0.12 + Math.sqrt(s.total) / 110, 0.15, 0.6);
-      mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, r, 10), new THREE.MeshStandardMaterial({ color: tint(s.name), roughness: 0.45 }));
-      for (let i = 1; i < pts.length; i += 2) sleepers.push([pts[i], pts[i].y - heightAt(pts[i].x, -pts[i].z) - r]);
     }
     mesh.castShadow = mesh.receiveShadow = true; mesh.name = id; scene.add(mesh);
   }
   const inst = (list, geo, mat, fn) => { const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
     list.forEach((x, i) => { fn(o, x); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; scene.add(m); };
   inst(legs, new THREE.BoxGeometry(0.7, 1, 0.7), new THREE.MeshStandardMaterial({ color: '#5a5f63', roughness: 0.6 }), (o, [p, h]) => { o.position.set(p.x, p.y - h / 2 - 0.8, p.z); o.scale.set(1, h, 1); });
-  inst(sleepers, new THREE.BoxGeometry(1.2, 1.4, 1.2), new THREE.MeshStandardMaterial({ color: '#8d8a83', roughness: 0.9 }), (o, [p, h]) => { o.position.set(p.x, p.y - h / 2 - 0.3, p.z); o.scale.set(0.35, h + 0.6, 0.35); });
+  inst(posts, new THREE.BoxGeometry(0.5, 1, 0.5), new THREE.MeshStandardMaterial({ color: '#7d8288', roughness: 0.6, metalness: 0.4 }), (o, [p, hh]) => { o.position.copy(p); o.scale.set(1, hh, 1); });   // tiang jembatan pipa
+  inst(sleepers, new THREE.BoxGeometry(1, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: '#9d9a92', roughness: 0.9 }), (o, [p, ang, w]) => { o.position.copy(p); o.rotation.set(0, ang, 0); o.scale.set(w, 1, 1); });
   dirty = true;
 }
 function placeholder(a) {                // kotak abu-abu sementara selama GLB area belum ada
@@ -278,6 +385,23 @@ function placeholder(a) {                // kotak abu-abu sementara selama GLB a
   for (const tag of a.tags) { const b = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 14), m); b.position.copy(anchors[tag].position).setY(5); a.node.add(b); }
   dirty = true;
 }
+// ---------- jalan (tools/roads.py): pita kerikil di atas terrain yang sudah dipahat export_data.py; ujung luar (camp, pit) diberi pin ----------
+function buildRoads() {
+  const col = { angkut: '#a8927a', pabrik: '#bdb6a8', akses: '#bdb6a8' };   // kerikil laterit (angkut), batu pecah (pabrik)
+  for (const r of D.roads || []) {
+    const P = r.pts, pos = [], idx = [], hw = r.w / 2;
+    P.forEach(([x, y, z], i) => { const [xa, ya] = P[Math.max(0, i - 1)], [xb, yb] = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(xb - xa, yb - ya) || 1, nx = -(yb - ya) / l, ny = (xb - xa) / l;
+      // 3 titik melintang; di simpang/kaki lereng jalan lain terrain bisa sedikit di atas profil -> pita menempel di permukaan
+      for (const f of [1, 0, -1]) { const px = x + nx * hw * f, py = y + ny * hw * f; pos.push(px, Math.max(z, heightAt(px, py)) + 0.12, -py); }
+      if (i) { const k = 3 * i; idx.push(k - 3, k, k - 2, k - 2, k, k + 1, k - 2, k + 1, k - 1, k - 1, k + 1, k + 2); } });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col[r.kind], roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.receiveShadow = true; scene.add(m);
+    for (const [end, key] of [[r.a, 0], [r.b, P.length - 1]]) if (end === 'camp' || end === 'pit') { const o = new THREE.Object3D(); o.position.set(P[key][0], P[key][2] + 8, -P[key][1]); scene.add(o); anchors['R' + end] = o; }
+  }
+}
+buildRoads();
+
 // ---------- tembok keliling pabrik: beton precast 3 m, mengikuti terrain, di hull semua area + 45 m; gerbang + pos jaga di jalan yang keluar ----------
 // ASUMSI keamanan tipikal tambang (pagar perimeter, satu pintu masuk utama dari camp, satu ke jalan angkut TSF). shortcut: TSF tidak dipagari terpisah.
 function buildFence() {
@@ -289,13 +413,13 @@ function buildFence() {
   for (const p of P) { while (lo.length > 1 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
   for (const p of [...P].reverse()) { while (up.length > 1 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); }
   const H = [...lo.slice(0, -1), ...up.slice(0, -1), lo[0]];
-  // gerbang = titik potong jalan (pusat area -> luar) dengan pagar
-  const C = (id) => id === 'camp' ? [0, 0] : [AREAS[id].cx, AREAS[id].cy], gates = [];
-  for (const [p, q, nm] of [['0', 'camp', 'Gerbang utama'], ['9', '9b', 'Gerbang jalan angkut TSF']]) {
-    const [a, b] = [C(p), C(q)];
+  // gerbang = titik potong jalan yang keluar tembok (tools/roads.py) dengan pagar
+  const gates = [], GN = { akses: 'Gerbang utama', angkut: 'Gerbang jalan angkut' };
+  for (const r of (D.roads || []).filter((r) => r.kind !== 'pabrik')) for (let k = 0; k < r.pts.length - 1; k++) {
+    const a = r.pts[k], b = r.pts[k + 1];
     for (let i = 0; i < H.length - 1; i++) { const c = H[i], d = H[i + 1], den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (!den) continue;
       const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
-      if (t > 0 && t < 1 && u >= 0 && u <= 1) gates.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, dir: Math.atan2(d[1] - c[1], d[0] - c[0]), nm }); }
+      if (t >= 0 && t < 1 && u >= 0 && u <= 1) gates.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, dir: Math.atan2(d[1] - c[1], d[0] - c[0]), w: r.w, nm: GN[r.kind] }); }
   }
   // tembok beton precast 3 m (panel 3 m, kolom tiap 6 m), menancap 1 m ke tanah supaya tidak ada celah di lereng
   const pan = [], col = [];
@@ -303,7 +427,7 @@ function buildFence() {
     const [x0, y0] = H[i], [x1, y1] = H[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)), dir = Math.atan2(y1 - y0, x1 - x0);
     for (let k = 0; k < n; k++) {
       const xa = x0 + (x1 - x0) * k / n, ya = y0 + (y1 - y0) * k / n, xb = x0 + (x1 - x0) * (k + 1) / n, yb = y0 + (y1 - y0) * (k + 1) / n, xm = (xa + xb) / 2, ym = (ya + yb) / 2;
-      if (gates.some((g) => Math.hypot(g.x - xm, g.y - ym) < 8)) continue;
+      if (gates.some((g) => Math.hypot(g.x - xm, g.y - ym) < g.w / 2 + 3)) continue;
       const ga = heightAt(xa, ya), gb = heightAt(xb, yb);
       pan.push([xm, Math.min(ga, gb), Math.abs(ga - gb), ym, dir, Math.hypot(xb - xa, yb - ya)]);
       if (k % 2 === 0) col.push([xa, ga, ya, dir]);
@@ -319,11 +443,12 @@ function buildFence() {
   const wall = new THREE.MeshStandardMaterial({ color: '#e3e1da', roughness: 0.8 }), roof = new THREE.MeshStandardMaterial({ color: '#33507a', roughness: 0.5, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#b8261d' });
   for (const gt of gates) {
     const grp = new THREE.Group(); grp.position.set(gt.x, heightAt(gt.x, gt.y), -gt.y); grp.rotation.y = gt.dir;
-    const hut = new THREE.Mesh(new THREE.BoxGeometry(4, 2.8, 3), wall); hut.position.set(9, 1.4, 4);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 4), roof); cap.position.set(9, 2.95, 4);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(12, 0.15, 0.15), red); bar.position.set(0, 1.1, 0);
-    const pst = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), roof); pst.position.set(6.6, 0.6, 0);
-    const pil = [-8, 8].map((x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 5, 1.2), wall); m.position.set(x, 2.5, 0); return m; });
+    const e = gt.w / 2 + 2;   // bukaan = lebar jalan + 2 m tiap sisi
+    const hut = new THREE.Mesh(new THREE.BoxGeometry(4, 2.8, 3), wall); hut.position.set(e + 3, 1.4, 4);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 4), roof); cap.position.set(e + 3, 2.95, 4);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(gt.w, 0.15, 0.15), red); bar.position.set(0, 1.1, 0);
+    const pst = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), roof); pst.position.set(gt.w / 2 + 0.6, 0.6, 0);
+    const pil = [-e, e].map((x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 5, 1.2), wall); m.position.set(x, 2.5, 0); return m; });
     grp.add(hut, cap, bar, pst, ...pil); grp.updateMatrixWorld(true);
     for (const m of [hut, cap, pst, ...pil]) { const w = m.getWorldPosition(new THREE.Vector3()); m.position.y += heightAt(w.x, -w.z) - grp.position.y; }   // pos jaga duduk di tanah, bukan melayang di lereng
     grp.traverse((m) => { m.castShadow = m.receiveShadow = true; }); scene.add(grp);
@@ -387,13 +512,30 @@ function updatePins() {
 // ---------- panel ----------
 const sheet = $('#sheet'), body = $('#sheet-body');
 const STATES = ['peek', 'half', 'full'];
-const setSheet = (s) => { sheet.className = s; };
-let y0 = null;
-$('#grab').addEventListener('pointerdown', (e) => { y0 = e.clientY; $('#grab').setPointerCapture(e.pointerId); });
-$('#grab').addEventListener('pointerup', (e) => {
-  const dy = e.clientY - y0, i = STATES.indexOf(sheet.className); y0 = null;
-  setSheet(Math.abs(dy) < 6 ? (i === 0 ? 'half' : 'peek') : STATES[Math.max(0, Math.min(2, i + (dy < 0 ? 1 : -1)))]);
+// panel HP: tinggi maks 72% layar; posisi = translateY dalam px. Saat digeser panel ikut jari, dilepas -> meluncur ke posisi terdekat (atau searah kibasan)
+const desk = matchMedia('(min-width: 900px)');
+const offOf = (st) => { const H = sheet.offsetHeight; return st === 'full' ? 0 : st === 'half' ? H - 0.44 * innerHeight : H - 150; };
+const setSheet = (st) => { sheet.className = st; sheet.style.transform = desk.matches ? '' : `translateY(${offOf(st)}px)`; };
+let drag = null;
+$('#grab').addEventListener('pointerdown', (e) => { if (desk.matches) return; drag = { y: e.clientY, o: offOf(sheet.className), t: performance.now(), v: 0, ly: e.clientY, moved: false }; sheet.classList.add('drag'); $('#grab').setPointerCapture(e.pointerId); });
+$('#grab').addEventListener('pointermove', (e) => {
+  if (!drag) return; const now = performance.now(), dy = e.clientY - drag.y;
+  drag.v = 0.7 * drag.v + 0.3 * (e.clientY - drag.ly) / Math.max(1, now - drag.t); drag.t = now; drag.ly = e.clientY; drag.moved ||= Math.abs(dy) > 6;
+  const o = drag.o + dy, lo = 0, hi = offOf('peek');   // lewat batas: karet (sepertiga gerak)
+  sheet.style.transform = `translateY(${o < lo ? lo + (o - lo) / 3 : o > hi ? hi + (o - hi) / 3 : o}px)`;
 });
+const endDrag = (e) => {
+  if (!drag) return; const d = drag; drag = null; sheet.classList.remove('drag');
+  if (!d.moved) { const i = STATES.indexOf(sheet.className); return setSheet(i === 0 ? 'half' : 'peek'); }
+  const o = d.o + e.clientY - d.y;
+  let st = STATES.reduce((a, b) => Math.abs(offOf(b) - o) < Math.abs(offOf(a) - o) ? b : a);
+  if (Math.abs(d.v) > 0.45) {   // kibasan cepat: posisi berikutnya searah kibasan, dihitung dari posisi jari saat dilepas
+    const ahead = STATES.filter((x) => d.v < 0 ? offOf(x) < o - 1 : offOf(x) > o + 1);
+    st = ahead.length ? ahead.reduce((a, b) => Math.abs(offOf(b) - o) < Math.abs(offOf(a) - o) ? b : a) : d.v < 0 ? 'full' : 'peek';
+  }
+  setSheet(st);
+};
+$('#grab').addEventListener('pointerup', endDrag); $('#grab').addEventListener('pointercancel', endDrag);
 $('#grab').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const i = STATES.indexOf(sheet.className); setSheet(STATES[(i + 1) % 3]); } });
 
 const kpi = (no) => D.kpi.find((k) => k.no === no)?.value;
@@ -409,13 +551,15 @@ const enter = () => { [...body.children].forEach((el, i) => { el.style.setProper
 function showSite() {
   level = 'site'; curArea = null; $('#back').hidden = true;
   crumb('<img src="logo.svg" alt="" width="30" height="30">PT ABBA Indonesia', true);
+  const kmJalan = (D.roads || []).reduce((t, r) => t + r.pts.reduce((u, p, j) => u + (j ? Math.hypot(p[0] - r.pts[j - 1][0], p[1] - r.pts[j - 1][1]) : 0), 0), 0) / 1000;
   body.innerHTML = `<h2>Pabrik copper cathode Sungai Mak</h2><p class="sub">Heap leach, SX, EW · Bone Bolango, Gorontalo</p>
   <div class="figs">${fig('Produksi katoda', '50.000', 't/thn')}${fig('Recovery Cu', fmt(kpi(1) * 100), '%')}${fig('ROM kering', fmt(kpi(4) / 1e6, 2), 'Mt/thn')}${fig('Umur tambang', fmt(kpi(7)), 'thn')}</div>
   ${sec('Seksi pabrik', ORDER.length + ' seksi')}` + ORDER.map((id) => { const a = AREAS[id];
     return `<button class="row" data-a="${id}"><span class="no">${id}</span><span class="nm">${esc(a.name)}</span><small>${id === '0' ? 'pendukung' : (a.tags || []).length + ' alat'}<br>${fmt(a.zmin ?? a.z_top, 0)} m dpl</small>${CHEV}</button>`; }).join('') +
-  src(`Angka dari neraca massa dan neraca panas MB-HB v8, dalam t/jam per jam operasi seksi. ${esc(D.terrain.attribution)}.`);
+  src(`Angka dari neraca massa dan neraca panas MB-HB v8, dalam t/jam per jam operasi seksi. ${esc(D.terrain.attribution)}.<br>Jaringan jalan ${fmt(kmJalan)} km dirutekan di DEMNAS dengan batas kemiringan: jalan angkut lebar 21 m maks. 8%, jalan pabrik 10 m maks. 10% (Tannant &amp; Regensburg, 2001, Guidelines for Mine Haul Road Design). Letak pit Sungai Mak 800 m di utara ROM pad adalah asumsi. Pipa antar-area mengikuti jalan dan menyeberanginya lewat jembatan pipa 6,5 m.`);
   body.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => showArea(b.dataset.a)));
-  setPins(ORDER.map((id) => ({ key: 'A' + id, label: AREAS[id].name, html: `<span class="no">${id}</span><span class="nm">${esc(AREAS[id].name)}</span>`, go: () => showArea(id) })));
+  setPins([...ORDER.map((id) => ({ key: 'A' + id, label: AREAS[id].name, html: `<span class="no">${id}</span><span class="nm">${esc(AREAS[id].name)}</span>`, go: () => showArea(id) })),
+    ...[['Rcamp', 'Main Camp, jalan ke Pinogu'], ['Rpit', 'Ke pit Sungai Mak']].filter(([k]) => anchors[k]).map(([key, nm]) => ({ key, cls: 'road', label: nm, html: esc(nm), go: null }))]);
   fly(new THREE.Vector3(-650, 600, -150), 2900, 0.95); controls.autoRotate = true; setSheet('peek'); body.scrollTop = 0; enter();
 }
 
@@ -507,15 +651,23 @@ function aimSun() {
   sun.shadow.normalBias = 2.5 * r / sun.shadow.mapSize.x; sun.shadow.bias = -0.0004;
   sun.target.position.copy(controls.target); sun.position.copy(controls.target).addScaledVector(SUN, 4000);
 }
+// ambient occlusion (GTAO): bayangan kontak di sudut, kaki alat, sambungan pipa. Tone mapping ACES + sRGB di OutputPass.
+const composer = new EffectComposer(renderer), ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+ao.updateGtaoMaterial({ radius: 8, distanceExponent: 1.5, thickness: 6, scale: 1.2, samples: mobile ? 8 : 16 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: mobile ? 8 : 16 }); ao.blendIntensity = 0.85;
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(ao); composer.addPass(new OutputPass());
+// HP lambat: kalau 20 frame berturut-turut rata-rata > 45 ms, AO dimatikan (render on demand, jadi hanya terasa saat kamera bergerak)
+let fT = 0, fN = 0, fS = 0;
+const slow = (t) => { if (!ao.enabled) return; if (t - fT < 200) { fS += t - fT; fN++; if (fN >= 20) { if (fS / fN > 45) { ao.enabled = false; dirty = true; } fN = fS = 0; } } else fN = fS = 0; fT = t; };
 function resize() {
-  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight;
+  renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight;
   // HP: geser titik tengah render ke atas setinggi separuh panel peek supaya objek tidak tertutup panel
   const s = innerWidth < 900 ? 150 : 0;
   if (s) camera.setViewOffset(innerWidth, innerHeight + s, 0, s, innerWidth, innerHeight); else camera.clearViewOffset();
-  camera.updateProjectionMatrix(); dirty = true;
+  camera.updateProjectionMatrix(); dirty = true; setSheet(sheet.className || 'peek');
 }
 addEventListener('resize', resize); resize();
 camera.position.set(2600, 3800, 3600); controls.target.set(300, 500, -200);
+scene.traverse((o) => { if (o.isMesh) [o.material].flat().forEach(grain); });   // material buatan kode (platform, jalan, pipa, tanggul)
 showSite();
 renderer.setAnimationLoop((t) => {
   if (tw) {
@@ -524,5 +676,5 @@ renderer.setAnimationLoop((t) => {
     if (k >= 1) tw = null;
   }
   controls.update();
-  if (dirty) { aimSun(); renderer.render(scene, camera); updatePins(); dirty = false; }
+  if (dirty) { aimSun(); composer.render(); slow(t); updatePins(); dirty = false; }
 });
