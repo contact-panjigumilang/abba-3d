@@ -617,12 +617,12 @@ function streamRows(ids, dir) {
 }
 function pfdSvg(e) {
   const ins = e.ins.map((s) => D.streams[s]), outs = e.outs.map((s) => D.streams[s]), N = Math.max(ins.length, outs.length, 1), H = N * 40 + 16, W = 300, cy = H / 2;
-  const box = (x, y, s, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}"><tspan font-weight="700" fill="${anchor === 'start' ? '#1E6B3F' : '#b4463a'}">${s.id}</tspan></text><text x="${x}" y="${y + 14}" text-anchor="${anchor}" fill="#4f5d56">${fmt(s.total)} t/jam</text>`;
+  const box = (x, y, s, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}"><tspan font-weight="700" fill="${anchor === 'start' ? '#0014d9' : '#c24400'}">${s.id}</tspan></text><text x="${x}" y="${y + 14}" text-anchor="${anchor}" fill="#4f5d56">${fmt(s.total)} t/jam</text>`;
   let g = `<rect x="${W / 2 - 36}" y="${cy - 24}" width="72" height="48" rx="4" fill="#ffffff" stroke="#10231a" stroke-width="1.5"/><text x="${W / 2}" y="${cy + 4}" text-anchor="middle" font-weight="700">${e.tag}</text>`;
-  ins.forEach((s, i) => { const y = 22 + i * 40 + (N - ins.length) * 20; g += box(4, y, s, 'start') + `<path d="M2 ${y + 20} H86 L${W / 2 - 38} ${cy}" fill="none" stroke="#1E6B3F" stroke-width="1.5" marker-end="url(#ai)"/>`; });
-  outs.forEach((s, i) => { const y = 22 + i * 40 + (N - outs.length) * 20; g += box(W - 4, y, s, 'end') + `<path d="M${W / 2 + 36} ${cy} L${W - 86} ${y + 20} H${W - 4}" fill="none" stroke="#EF7B6E" stroke-width="1.5" marker-end="url(#ao)"/>`; });
+  ins.forEach((s, i) => { const y = 22 + i * 40 + (N - ins.length) * 20; g += box(4, y, s, 'start') + `<path d="M2 ${y + 20} H86 L${W / 2 - 38} ${cy}" fill="none" stroke="#0014d9" stroke-width="1.5" marker-end="url(#ai)"/>`; });
+  outs.forEach((s, i) => { const y = 22 + i * 40 + (N - outs.length) * 20; g += box(W - 4, y, s, 'end') + `<path d="M${W / 2 + 36} ${cy} L${W - 86} ${y + 20} H${W - 4}" fill="none" stroke="#ff651b" stroke-width="1.5" marker-end="url(#ao)"/>`; });
   const mk = (id, c) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="${c}"/></marker>`;
-  return `<svg class="pfd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram aliran masuk dan keluar ${e.tag}"><defs>${mk('ai', '#1E6B3F')}${mk('ao', '#EF7B6E')}</defs>${g}</svg>`;
+  return `<svg class="pfd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram aliran masuk dan keluar ${e.tag}"><defs>${mk('ai', '#0014d9')}${mk('ao', '#ff651b')}</defs>${g}</svg>`;
 }
 function heatBars(hh) {
   const ins = [['Σ H aliran masuk', hh.H_in], ['Q reaksi', hh.Q_rx], ['Q pengenceran', hh.Q_dil], ['Q listrik', hh.Q_el], ['Q mekanik', hh.Q_mech]];
