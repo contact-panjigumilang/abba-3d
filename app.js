@@ -195,7 +195,7 @@ for (const id of ORDER) {
   const img = new Image(); img.src = 'logo-lockup.svg';
   img.onload = () => {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 340; const x = cv.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 340); x.drawImage(img, 70, 50, 720, 240);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 340); const h = 280, w = h * img.naturalWidth / img.naturalHeight; x.drawImage(img, (1024 - w) / 2, 30, w, h);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const g = new THREE.Group(), post = new THREE.MeshStandardMaterial({ color: '#30353a', roughness: 0.6 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.66, 8), [post, post, post, post, post, post]); board.position.y = 2.6;
@@ -251,7 +251,8 @@ function buildLinks() {
   const area = (t) => anchors[t]?.userData.area ?? EQ[t]?.area, inRect = (a, x, y) => { const r = THREE.MathUtils.degToRad(a.ang), dx = x - a.cx, dy = y - a.cy;
     return Math.abs(dx * Math.cos(r) + dy * Math.sin(r)) <= a.L / 2 && Math.abs(-dx * Math.sin(r) + dy * Math.cos(r)) <= a.W / 2; };
   const tint = (n) => /PLS/.test(n) ? '#2f6f6a' : /lektrolit/.test(n) ? '#2b5c8f' : /^Asam/.test(n) ? '#b8922a' : /lurry|Cake|Bleed/.test(n) ? '#6b5440' : /Air/.test(n) ? '#5d6a73' : '#2c3a33';
-  let nPipe = 0; const bundle = {}, legs = [], sleepers = [], posts = [], gal = new THREE.MeshStandardMaterial({ color: '#b9bcbc', roughness: 0.6, metalness: 0.3 });
+  let nPipe = 0; const bundle = {}, bars = [], sleepers = [], posts = [], S = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide });
+  const cv = { steel: S('#7f868c', 0.55, 0.5), grate: S('#4f5459', 0.8, 0.3), belt: S('#1f2124', 0.9), ore: S('#7b5b3f', 1), hood: S('#d3d6d8', 0.45, 0.4) };
   // pipa antar-area mengikuti jaringan jalan (koridor pipa di satu sisi jalan, di atas bantalan beton tiap ~10 m), bukan rute sendiri-sendiri
   const R2 = [...(D.roads || [])], RG = {}, link = (r, i) => { (RG[r.a] ??= []).push([r.b, i, 1]); (RG[r.b] ??= []).push([r.a, i, -1]); }; R2.forEach(link);
   // koridor pipa langsung antar dua area (tanpa jalan), dari tepi ke tepi; ditolak kalau garis lurusnya menembus platform lain
@@ -376,24 +377,44 @@ function buildLinks() {
     const [ax, ay] = sh([p0.x, -p0.z], eA), [bx, by] = sh(eB, [p1.x, -p1.z]);
     // conveyor: lewat puncak alat (titik curah); pipa: riser dari badan alat ke pipe rack 7 m di atas lantai area, lalu ke tepi
     const fA = world(AREAS[A].node).y, fB = world(AREAS[B].node).y, hA = solid ? p0.y - 1.5 : clearH(A, p0, eA, fA + 7) + off * 0.3, hB = solid ? p1.y - 1.5 : clearH(B, p1, eB, fB + 7) + off * 0.3;
-    pts = [...(solid ? [] : [new THREE.Vector3(p0.x + ax, fA + 1, p0.z - ay)]), new THREE.Vector3(p0.x + ax, hA, p0.z - ay), new THREE.Vector3(eA[0] + ax, hA, -eA[1] - ay), ...pts,
-      new THREE.Vector3(eB[0] + bx, hB, -eB[1] - by), new THREE.Vector3(p1.x + bx, hB, p1.z - by), ...(solid ? [] : [new THREE.Vector3(p1.x + bx, fB + 1, p1.z - by)])];
-    const fix = solid ? 2 : 3;
+    // conveyor: ruas di dalam area sudah ada di model GLB area (conveyor sampai tepi platform), jadi galeri antar-area mulai/berakhir di tepi
+    pts = [...(solid ? [] : [new THREE.Vector3(p0.x + ax, fA + 1, p0.z - ay), new THREE.Vector3(p0.x + ax, hA, p0.z - ay)]), new THREE.Vector3(eA[0] + ax, hA, -eA[1] - ay), ...pts,
+      new THREE.Vector3(eB[0] + bx, hB, -eB[1] - by), ...(solid ? [] : [new THREE.Vector3(p1.x + bx, hB, p1.z - by), new THREE.Vector3(p1.x + bx, fB + 1, p1.z - by)])];
+    const fix = solid ? 1 : 3;
     // haluskan profil luar area (pipa/galeri naik-turun landai di atas trestle); dua titik di tiap ujung (ruas dalam area) tetap
     const lift = solid ? 3 : pl;
     for (let it = 0; it < (solid ? 4 : 10); it++) pts = pts.map((p, i) => i < fix || i > pts.length - 1 - fix ? p : p.clone().setY(Math.max((pts[i - 1].y + p.y + pts[i + 1].y) / 3, heightAt(p.x, -p.z) + lift)));
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), segs = Math.max(8, pts.length * 2);
-    let mesh;
-    if (solid) {   // galeri conveyor tertutup 2,6 x 1,6 m
-      const sh = new THREE.Shape([new THREE.Vector2(-0.8, -1.3), new THREE.Vector2(0.8, -1.3), new THREE.Vector2(0.8, 1.3), new THREE.Vector2(-0.8, 1.3)]);
-      mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { steps: segs, extrudePath: curve, bevelEnabled: false }), gal);
-      for (let i = 2; i < pts.length - 1; i += 3) legs.push([pts[i], pts[i].y - heightAt(pts[i].x, -pts[i].z)]);
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    // belt conveyor bertruss (Warren, dalam 1,6 m, lebar 2,2 m): belt + muatan bijih di bawah hood setengah lingkaran, walkway berpagar di satu sisi, trestle tiap 18 m
+    const L = curve.getLength(), fr = (step, n = Math.max(2, Math.ceil(L / step) + 1)) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), p = curve.getPointAt(t), d = curve.getTangentAt(t);
+        const l = new THREE.Vector3(-d.z, 0, d.x).normalize(); return { p, l, u: new THREE.Vector3().crossVectors(l, d).normalize() }; }),
+      at = ({ p, l, u }, a, b) => p.clone().addScaledVector(l, a).addScaledVector(u, b), F = fr(2), grp = new THREE.Group();
+    const sweep = (prof, mat) => { const pos = [], idx = []; let n0 = 0;   // tiap ruas profil = pita sendiri (tepi tajam), frame horizontal tanpa puntiran
+      for (const [a0, b0, a1, b1] of prof) { F.forEach((f) => pos.push(...at(f, a0, b0).toArray(), ...at(f, a1, b1).toArray())); for (let i = 0; i < F.length - 1; i++) { const q = n0 + 2 * i; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } n0 += 2 * F.length; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grp.add(m); };
+    const box = (a, b, w, h = w) => [[a - w, b - h, a + w, b - h], [a + w, b - h, a + w, b + h], [a + w, b + h, a - w, b + h], [a - w, b + h, a - w, b - h]];
+    const arc = (ca, cb, r, n, f0, f1) => Array.from({ length: n }, (_, i) => { const t0 = f0 + (f1 - f0) * i / n, t1 = f0 + (f1 - f0) * (i + 1) / n; return [ca + r * Math.cos(t0), cb + r * Math.sin(t0), ca + r * Math.cos(t1), cb + r * Math.sin(t1)]; });
+    sweep([...box(-1.1, -1.6, 0.09), ...box(1.1, -1.6, 0.09), ...box(-1.1, 0, 0.09), ...box(1.1, 0, 0.09), ...box(1.1, 1.05, 0.04), ...box(1.1, 0.55, 0.03)], cv.steel);   // chord truss + pagar walkway
+    sweep([[0.35, 0.03, 1.1, 0.03], [1.1, 0.0, 0.35, 0.0]], cv.grate);                                                                              // walkway grating
+    sweep([[-1.0, 0.42, -0.78, 0.2], [-0.78, 0.2, 0.08, 0.2], [0.08, 0.2, 0.3, 0.42]], cv.belt);                                                        // belt cekung (troughed)
+    sweep([[-0.86, 0.34, -0.35, 0.52], [-0.35, 0.52, 0.16, 0.34]], cv.ore);                                                                           // muatan bijih
+    sweep(arc(-0.35, 0.25, 0.85, 10, 0.12, Math.PI - 0.12), cv.hood);                                                                                // hood bergelombang
+    const F3 = fr(3);
+    for (let i = 0; i < F3.length - 1; i++) for (const sd of [-1.1, 1.1]) bars.push([at(F3[i], sd, i % 2 ? 0 : -1.6), at(F3[i + 1], sd, i % 2 ? -1.6 : 0), 0.07]);   // diagonal Warren
+    for (let i = 0; i < F3.length; i++) { bars.push([at(F3[i], -1.1, -1.6), at(F3[i], 1.1, -1.6), 0.06]); bars.push([at(F3[i], 1.1, 0), at(F3[i], 1.1, 1.05), 0.04]); }       // balok lintang + tiang pagar
+    for (const f of fr(18)) {   // trestle bent: dua kaki + balok + silang kalau tinggi
+      const top = [at(f, -1.0, -1.7), at(f, 1.0, -1.7)], bot = top.map((q) => new THREE.Vector3(q.x, heightAt(q.x, -q.z) - 0.3, q.z)), h = Math.min(top[0].y - bot[0].y, top[1].y - bot[1].y);
+      if (h < 0.8) continue;
+      bars.push([bot[0], top[0], 0.2], [bot[1], top[1], 0.2], [top[0], top[1], 0.15]);
+      if (h > 4) bars.push([bot[0], top[1], 0.08], [bot[1], top[0], 0.08]);
     }
-    mesh.castShadow = mesh.receiveShadow = true; mesh.name = id; scene.add(mesh);
+    grp.name = id; scene.add(grp);
   }
   const inst = (list, geo, mat, fn) => { const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
     list.forEach((x, i) => { fn(o, x); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; scene.add(m); };
-  inst(legs, new THREE.BoxGeometry(0.7, 1, 0.7), new THREE.MeshStandardMaterial({ color: '#5a5f63', roughness: 0.6 }), (o, [p, h]) => { o.position.set(p.x, p.y - h / 2 - 0.8, p.z); o.scale.set(1, h, 1); });
+  const Y = new THREE.Vector3(0, 1, 0), dv = new THREE.Vector3();   // batang baja conveyor (diagonal, kaki trestle, pagar): kotak satuan yang diputar dari A ke B
+  inst(bars, new THREE.BoxGeometry(1, 1, 1), cv.steel, (o, [a, b, w]) => { dv.subVectors(b, a); o.position.copy(a).lerp(b, 0.5); o.quaternion.setFromUnitVectors(Y, dv.clone().normalize()); o.scale.set(w * 2, dv.length(), w * 2); });
   inst(posts, new THREE.BoxGeometry(0.5, 1, 0.5), new THREE.MeshStandardMaterial({ color: '#7d8288', roughness: 0.6, metalness: 0.4 }), (o, [p, hh]) => { o.position.copy(p); o.scale.set(1, hh, 1); });   // tiang jembatan pipa
   inst(sleepers, new THREE.BoxGeometry(1, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: '#9d9a92', roughness: 0.9 }), (o, [p, ang, w]) => { o.position.copy(p); o.rotation.set(0, ang, 0); o.scale.set(w, 1, 1); });
   dirty = true;
@@ -444,24 +465,31 @@ function buildFence() {
       const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
       if (t >= 0 && t < 1 && u >= 0 && u <= 1) gates.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, dir: Math.atan2(d[1] - c[1], d[0] - c[0]), w: r.w, nm: GN[r.kind] }); }
   }
-  // tembok beton 5 m tebal (panel 3 m, kolom tiap 6 m) supaya terbaca saat zoom out, menancap 1 m ke tanah supaya tidak ada celah di lereng
-  const pan = [], col = [];
-  for (let i = 0; i < H.length - 1; i++) {
-    const [x0, y0] = H[i], [x1, y1] = H[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)), dir = Math.atan2(y1 - y0, x1 - x0);
-    for (let k = 0; k < n; k++) {
-      const xa = x0 + (x1 - x0) * k / n, ya = y0 + (y1 - y0) * k / n, xb = x0 + (x1 - x0) * (k + 1) / n, yb = y0 + (y1 - y0) * (k + 1) / n, xm = (xa + xb) / 2, ym = (ya + yb) / 2;
-      if (gates.some((g) => Math.hypot(g.x - xm, g.y - ym) < g.w / 2 + 3)) continue;
-      const ga = heightAt(xa, ya), gb = heightAt(xb, yb);
-      pan.push([xm, Math.min(ga, gb), Math.abs(ga - gb), ym, dir, Math.hypot(xb - xa, yb - ya)]);
-      if (k % 2 === 0) col.push([xa, ga, ya, dir]);
-    }
+  // tembok beton menerus 5 m tebal: satu permukaan halus (puncak = tanah + 4 m, dihaluskan sepanjang tembok), kaki 1,5 m di bawah tanah, putus di gerbang
+  const Q = [];
+  for (let i = 0; i < H.length - 1; i++) { const [x0, y0] = H[i], [x1, y1] = H[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3));
+    for (let k = 0; k < n; k++) Q.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]); }
+  const nQ = Q.length, G = Q.map(([x, y]) => heightAt(x, y)), open = Q.map(([x, y]) => gates.some((g) => Math.hypot(g.x - x, g.y - y) < g.w / 2 + 3));
+  const top = G.map((_, i) => { let s = 0; for (let k = -6; k <= 6; k++) s += G[(i + k + nQ) % nQ]; return Math.max(s / 13, G[i] - 0.5) + 4; });   // rata-rata 39 m: tidak bertangga
+  const N = Q.map((_, i) => { const [xa, ya] = Q[(i - 1 + nQ) % nQ], [xb, yb] = Q[(i + 1) % nQ], l = Math.hypot(xb - xa, yb - ya) || 1; return [(yb - ya) / l, -(xb - xa) / l]; });
+  const wallPos = [], capPos = [], wIdx = [], cIdx = [], T2 = 2.5;
+  const quadStrip = (arr, idx, ring, i0, i1) => { const base = arr.length / 3; for (let i = i0; i <= i1; i++) for (const [o, h] of ring(i % nQ)) { const [x, y] = Q[i % nQ], [nx, ny] = N[i % nQ]; arr.push(x + nx * o, h, -(y + ny * o)); }
+    const r = ring(0).length; for (let i = 0; i < i1 - i0; i++) for (let q = 0; q < r - 1; q += 2) { const a = base + i * r + q, b = a + r; idx.push(a, b, a + 1, a + 1, b, b + 1); } };
+  // ruas menerus di antara bukaan gerbang (tembok tertutup kalau tidak ada gerbang)
+  const s0 = open.indexOf(true) < 0 ? 0 : open.findIndex((v, i) => !v && open[(i - 1 + nQ) % nQ]), runs = [];
+  for (let i = s0, st = null; i <= s0 + nQ; i++) { const o = i < s0 + nQ && !open[i % nQ]; if (o && st === null) st = i; if (!o && st !== null) { runs.push([st, i - 1]); st = null; } }
+  if (!runs.length) runs.push([0, nQ]);
+  for (const [i0, i1] of runs) {
+    quadStrip(wallPos, wIdx, (i) => [[T2, G[i] - 1.5], [T2, top[i] - 0.3]], i0, i1);      // muka luar
+    quadStrip(wallPos, wIdx, (i) => [[-T2, top[i] - 0.3], [-T2, G[i] - 1.5]], i0, i1);    // muka dalam
+    quadStrip(capPos, cIdx, (i) => [[T2 + 0.25, top[i] - 0.3], [T2 + 0.25, top[i]], [T2 + 0.25, top[i]], [-T2 - 0.25, top[i]], [-T2 - 0.25, top[i]], [-T2 - 0.25, top[i] - 0.3]], i0, i1);   // kepala tembok (coping)
+    for (const e of i1 - i0 < nQ ? [i0 % nQ, i1 % nQ] : []) { const [x, y] = Q[e], [nx, ny] = N[e], base = wallPos.length / 3;   // ujung di bukaan gerbang ditutup
+      for (const [o, h] of [[T2, G[e] - 1.5], [-T2, G[e] - 1.5], [T2, top[e]], [-T2, top[e]]]) wallPos.push(x + nx * o, h, -(y + ny * o));
+      wIdx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3); }
   }
-  const o = new THREE.Object3D(), wm = new THREE.MeshStandardMaterial({ color: '#cfc9bd', roughness: 0.9 });
-  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 5), wm, pan.length);
-  pan.forEach(([x, g, dz, y, d, l], i) => { const h = 4 + dz; o.position.set(x, g - 1 + h / 2, -y); o.rotation.set(0, d, 0); o.scale.set(l + 0.02, h, 1); o.updateMatrix(); pm.setMatrixAt(i, o.matrix); });
-  const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 4.4, 5.4), new THREE.MeshStandardMaterial({ color: '#b9b2a4', roughness: 0.85 }), col.length);
-  col.forEach(([x, g, y, d], i) => { o.position.set(x, g + 1.2, -y); o.rotation.set(0, d, 0); o.scale.set(1, 1, 1); o.updateMatrix(); cm.setMatrixAt(i, o.matrix); });
-  for (const m of [pm, cm]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
+  for (const [pos, idx, color] of [[wallPos, wIdx, '#cfc9bd'], [capPos, cIdx, '#a9a294']]) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; scene.add(m); }
   // gerbang: pos jaga 4 x 3 m + atap + palang merah-putih + 2 tiang lampu
   const wall = new THREE.MeshStandardMaterial({ color: '#e3e1da', roughness: 0.8 }), roof = new THREE.MeshStandardMaterial({ color: '#33507a', roughness: 0.5, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#b8261d' });
   for (const gt of gates) {
@@ -490,7 +518,7 @@ fetch('data/models/manifest.json', { cache: 'no-cache' }).then((r) => r.ok ? r.j
   if (curArea === '0') showArea('0');
   buildLinks();
   dirty = true;
-}).catch(() => {});
+}).catch((e) => console.error(e));
 
 // ---------- kamera terbang ----------
 let tw = null;
@@ -573,7 +601,7 @@ const enter = () => { [...body.children].forEach((el, i) => { el.style.setProper
 
 function showSite() {
   level = 'site'; curArea = null; $('#back').hidden = true;
-  crumb('<img src="logo.svg" alt="" width="30" height="30">PT ABBA Indonesia', true);
+  crumb('<img src="logo-lockup.svg" alt="" width="56" height="30"><i class="sep"></i>PT ABBA Indonesia', true);   // seperti kartu logo di poster: logo | nama
   const kmJalan = (D.roads || []).reduce((t, r) => t + r.pts.reduce((u, p, j) => u + (j ? Math.hypot(p[0] - r.pts[j - 1][0], p[1] - r.pts[j - 1][1]) : 0), 0), 0) / 1000;
   body.innerHTML = `<h2>Pabrik copper cathode Sungai Mak</h2><p class="sub">Heap leach, SX, EW · Bone Bolango, Gorontalo</p>
   <div class="figs">${fig('Produksi katoda', '50.000', 't/thn')}${fig('Recovery Cu', fmt(kpi(1) * 100), '%')}${fig('ROM kering', fmt(kpi(4) / 1e6, 2), 'Mt/thn')}${fig('Umur tambang', fmt(kpi(7)), 'thn')}</div>

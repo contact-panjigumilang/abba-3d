@@ -24,7 +24,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #crumb { display: flex; align-items: center; padding: 0 16px; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #crumb.brand { font-size: 18px; font-weight: 700; letter-spacing: -.02em; color: var(--accent); }
 #crumb .tg { margin-right: 6px; }
-#crumb.brand { gap: 9px; padding-left: 10px; } #crumb.brand img { display: block; }
+#crumb.brand { gap: 10px; padding-left: 12px; } #crumb.brand img { display: block; } #crumb.brand .sep { align-self: stretch; width: 1.5px; margin: 11px 0; background: var(--orange); }
 #home { pointer-events: auto; flex: none; display: flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--surface); font-size: var(--t-sm); font-weight: 600; box-shadow: var(--lift); transition: background-color 160ms var(--ease); }
 #home:hover { background: var(--surface-2); }
 #home svg { width: 18px; height: 18px; }
