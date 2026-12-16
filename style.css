@@ -44,9 +44,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pin:hover .lbl, .pin:focus-visible .lbl { background: var(--accent); color: #fff; }
 .pin:hover .no, .pin:focus-visible .no { background: #fff; color: var(--accent); }
 
-#loading { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: var(--surface); z-index: 9; font-size: var(--t-sm); color: var(--muted); }
-#loading img { display: block; margin: 0 auto 10px; }
-#loading b { display: block; color: var(--accent); font-size: 22px; letter-spacing: -.02em; margin-bottom: 4px; }
 
 /* panel bawah (HP) / samping (desktop) */
 #sheet { z-index: 2; position: fixed; left: 0; right: 0; bottom: 0; height: 72vh; will-change: transform; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgba(10,15,61,.14); transition: transform 460ms cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; }
@@ -151,3 +148,116 @@ svg.pfd { width: 100%; max-width: 330px; height: auto; display: block; margin: 2
 .src[open]::details-content { height: auto; }
 #tabc { transition: height 260ms var(--ease); }
 @media (prefers-reduced-motion: reduce) { #sheet { transition: none; } .src::details-content { transition: none; } }
+
+/* kontrol tampilan: tur, aliran, rakit, jeda. Di bawah kartu nama, kiri atas (HP dan desktop sama) */
+#dock { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top) + 66px); left: 10px; display: flex; gap: 6px; pointer-events: none; }
+#dock button { pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--surface); box-shadow: var(--lift); font-size: var(--t-sm); font-weight: 600; white-space: nowrap; transition: background-color 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease), transform 140ms var(--ease); }
+#dock button svg { width: 18px; height: 18px; flex: none; }
+#dock button:hover { background: var(--surface-2); } #dock button:active { transform: scale(.96); }
+#dock button[hidden] { display: none; }
+#dock .pri { background: var(--accent); color: #fff; } #dock .pri:hover { background: #0010b3; }
+#dock .pri[aria-pressed="true"] { background: var(--ink); }
+#bFlow[aria-pressed="true"], #bBuild.on { background: var(--accent-2); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent), var(--lift); }
+#bAnim { width: 40px; padding: 0 !important; justify-content: center; }
+#dock .narrow { display: none; }
+@media (max-width: 480px) { #dock button { padding: 0 10px; gap: 6px; } #dock .wide { display: none; } #dock .narrow { display: inline; } }
+
+#legend { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top) + 114px); left: 10px; display: grid; gap: 5px; padding: 10px 12px 9px; background: var(--surface); border-radius: 10px; box-shadow: var(--lift); font-size: var(--t-sm); animation: rise 220ms var(--ease) both; }
+#legend[hidden] { display: none; }
+#legend b { font-weight: 600; margin-bottom: 1px; } #legend small { color: var(--muted); font-size: 12px; margin-top: 2px; }
+#legend span { display: flex; align-items: center; gap: 8px; } #legend i { width: 20px; height: 5px; border-radius: 3px; flex: none; }
+
+/* kartu tur dan mode rakit: kiri bawah di desktop, lembar bawah di HP; panel info disingkirkan selama tur */
+#tour { position: fixed; z-index: 4; left: 14px; bottom: 36px; width: min(420px, calc(100vw - 28px)); padding: 14px 18px 14px; background: var(--surface); border-radius: 16px; box-shadow: var(--lift); }
+#tour[hidden] { display: none; }
+#tour .prog { display: flex; gap: 4px; margin-bottom: 12px; }
+#tour .prog i { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+#tour .prog i.done { background: var(--accent); }
+#tour .prog i.cur::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--k, 0)); }
+#tour .k { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--orange-ink); }
+#tour h2 { margin: 2px 0 6px; }
+#tour .tx { margin: 0 0 10px; font-size: var(--t-sm); line-height: 1.5; max-width: 62ch; }
+#tour .tf { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+#tour .tf:empty { display: none; }
+#tour .tf div { padding: 8px 8px 2px 0; min-width: 0; } #tour .tf div + div { padding-left: 10px; border-left: 1px solid var(--line); }
+#tour .tf b { display: block; font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; }
+#tour .tf b small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+#tour .tf span { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); margin-top: 2px; }
+#tour .ft { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+#tour .ctl { display: flex; gap: 6px; margin-top: 12px; }
+#tour .ctl button { height: 38px; min-width: 38px; border: 0; border-radius: 9px; background: var(--surface-2); display: grid; place-items: center; transition: background-color 160ms var(--ease), transform 140ms var(--ease); }
+#tour .ctl button:hover { background: var(--accent-2); color: var(--accent); } #tour .ctl button:active { transform: scale(.95); }
+#tour .ctl svg { width: 18px; height: 18px; }
+#tour .ctl .x { margin-left: auto; padding: 0 16px; font-size: var(--t-sm); font-weight: 600; }
+#tour.build .prev, #tour.build .play, #tour.build .next, #tour.build .more { display: none !important; }
+@media (max-width: 899px) { #tour { left: 0; right: 0; bottom: 0; width: auto; border-radius: 16px 16px 0 0; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); box-shadow: 0 -8px 24px rgba(10,15,61,.16); } #tour .tx { margin-bottom: 8px; } #tour .ft { display: none; } }
+body.touring #sheet { transform: translateY(110%) !important; }
+@media (min-width: 900px) { body.touring #sheet { transform: translateX(calc(100% + 28px)) !important; } }
+body.touring #attr { bottom: 10px; }
+
+#tip { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12.5px; white-space: nowrap; box-shadow: var(--lift); }
+#tip[hidden] { display: none; } #tip b { color: #aab6ff; margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { #legend { animation: none; } #dock button, #tour .ctl button { transition: none; } }
+body.touring #pins { display: none; }
+body.touring #legend { display: none; }   /* kartu tur sudah memuat daftar aliran langkah itu */
+
+/* layar pembuka: peta Indonesia zoom ke tapak, kartu pembuka di kiri (desktop) atau bawah (HP) */
+#intro { position: fixed; inset: 0; z-index: 9; background: #f3f5fd; transition: opacity 600ms var(--ease), visibility 0s linear 600ms; }
+#intro.out { opacity: 0; visibility: hidden; pointer-events: none; }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#intro .card { position: absolute; left: max(24px, 5vw); top: 0; bottom: 0; margin: auto 0; height: fit-content; max-height: calc(100% - 48px); overflow: auto; width: min(440px, calc(100vw - 48px)); padding: 22px 24px 18px; background: var(--surface); border-radius: 18px; box-shadow: var(--lift); animation: rise 500ms var(--ease) 200ms both; }
+#intro .card img { display: block; margin-bottom: 14px; }
+#intro h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.15; letter-spacing: -.025em; font-weight: 700; }
+#intro .lead { margin: 0 0 14px; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); }
+#intro .nums { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); margin-bottom: 16px; }
+#intro .nums div { padding: 9px 0 10px; border-bottom: 1px solid var(--line); } #intro .nums div:nth-child(odd) { padding-right: 12px; border-right: 1px solid var(--line); } #intro .nums div:nth-child(even) { padding-left: 14px; }
+#intro .nums b { display: block; font-size: var(--t-head); font-weight: 700; color: var(--accent); letter-spacing: -.02em; line-height: 1.15; } #intro .nums b small { font-size: var(--t-sm); font-weight: 500; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+#intro .nums span { display: block; font-size: var(--t-sm); color: var(--muted); margin-top: 2px; }
+#intro .go { display: flex; gap: 8px; flex-wrap: wrap; }
+#intro .go button { height: 46px; padding: 0 18px; border: 0; border-radius: 11px; background: var(--surface-2); font-size: var(--t-body); font-weight: 600; display: inline-flex; align-items: center; gap: 9px; transition: background-color 160ms var(--ease), opacity 300ms var(--ease), transform 140ms var(--ease); }
+#intro .go button svg { width: 19px; height: 19px; }
+#intro .go .pri { background: var(--accent); color: #fff; flex: 1 1 auto; justify-content: center; }
+#intro .go button:hover:not(:disabled) { background: var(--accent-2); color: var(--accent); } #intro .go .pri:hover:not(:disabled) { background: #0010b3; color: #fff; }
+#intro .go button:active:not(:disabled) { transform: scale(.97); }
+#intro .go button:disabled { opacity: .45; cursor: progress; }
+#intro .st { display: flex; align-items: center; gap: 9px; margin: 12px 0 0; font-size: 12px; color: var(--muted); min-height: 18px; }
+#intro .st i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-2); border-top-color: var(--accent); animation: spin 800ms linear infinite; flex: none; }
+#intro.ok .st i { animation: none; border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px #fff; }
+#intro .coord { position: absolute; right: 18px; bottom: 14px; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 720px) {
+  #intro .card { left: 0; right: 0; top: auto; bottom: 0; margin: 0; width: auto; border-radius: 18px 18px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 14px); animation-name: riseUp; }
+  #intro .card img { width: 84px; height: auto; margin-bottom: 10px; } #intro .go button { flex: 1 1 100%; justify-content: center; } #intro h1 { font-size: 22px; } #intro .lead { display: none; } #intro .coord { top: calc(env(safe-area-inset-top) + 14px); bottom: auto; }
+}
+@keyframes riseUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #intro, #intro .card { transition: none; animation: none; } #intro .st i { animation: none; } }
+
+/* tur: daftar aliran pipa langkah ini (warna = jenis larutan, sama dengan panah di pipa) */
+#tour .fl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
+#tour .fl:empty { display: none; }
+#tour .fl li { display: grid; grid-template-columns: 14px auto 1fr auto; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.35; min-width: 0; }
+#tour .fl li i { width: 14px; height: 8px; align-self: center; background: var(--c); clip-path: polygon(0 25%, 55% 25%, 55% 0, 100% 50%, 55% 100%, 55% 75%, 0 75%); animation: nudge 1.4s var(--ease) infinite; }
+#tour .fl b { font-weight: 600; white-space: nowrap; } #tour .fl span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #tour .fl em { font-style: normal; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@keyframes nudge { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+/* tur EW: jam siklus plating */
+#tour .clk { display: flex; gap: 12px; align-items: center; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--accent-2); color: var(--accent); }
+#tour .clk[hidden] { display: none; }
+#tour .clk svg { width: 44px; height: 44px; flex: none; }
+#tour .clk div { min-width: 0; flex: 1; } #tour .clk .d { display: block; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#tour .clk .m { display: block; font-size: 12px; color: var(--ink, #0a0f3d); font-variant-numeric: tabular-nums; }
+#tour .clk .bar { display: block; height: 4px; margin: 6px 0 4px; border-radius: 2px; background: rgba(0,20,217,.15); overflow: hidden; } #tour .clk .bar i { display: block; height: 100%; background: #c8784a; transform-origin: left; }
+#tour .clk .f { display: block; font-size: 11px; color: var(--muted); }
+@media (max-width: 899px) { #tour .clk { padding: 8px 10px; margin-top: 8px; gap: 10px; } #tour .clk svg { width: 34px; height: 34px; } #tour .fl li:nth-child(n+4) { display: none; } #tour .fl span { display: none; } #tour .fl li { grid-template-columns: 14px auto 1fr; } #tour .fl em { justify-self: end; } }
+@media (prefers-reduced-motion: reduce) { #tour .fl li i { animation: none; } }
+
+/* tur di HP: ringkas secara bawaan (≤ ±35% layar), Detail membuka teks penuh, keterangan jam dan daftar aliran */
+#tour .ctl .more { display: none; padding: 0 14px; font-size: var(--t-sm); font-weight: 600; }
+@media (max-width: 899px) {
+  #tour .ctl .more { display: grid; margin-left: auto; } #tour .ctl .more + .x { margin-left: 0; }
+  #tour:not(.open):not(.build) .tx { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 8px; }
+  #tour:not(.open) .tf span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  #tour:not(.open) .fl { display: none; }
+  #tour:not(.open) .clk { padding: 6px 10px; } #tour:not(.open) .clk svg { width: 26px; height: 26px; } #tour:not(.open) .clk .m, #tour:not(.open) .clk .f { display: none; } #tour:not(.open) .clk .bar { margin: 4px 0 0; }
+  #tour.open { max-height: 72vh; overflow: auto; }
+  #tour h2 { font-size: 18px; } #tour .k { font-size: 11px; } #tour .prog { margin-bottom: 8px; } #tour .ctl { margin-top: 8px; } #tour .ctl button { height: 36px; }
+}
