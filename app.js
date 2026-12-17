@@ -872,7 +872,7 @@ function showSite() {
   src(`Angka dari neraca massa dan neraca panas MB-HB v8, dalam t/jam per jam operasi seksi. ${esc(D.terrain.attribution)}.<br>Jaringan jalan ${fmt(kmJalan)} km dirutekan di DEMNAS dengan batas kemiringan: jalan angkut lebar 21 m maks. 8%, jalan pabrik 10 m maks. 10% (Tannant &amp; Regensburg, 2001, Guidelines for Mine Haul Road Design). Letak pit Sungai Mak 800 m di utara ROM pad adalah asumsi. Pipa antar-area mengikuti jalan dan menyeberanginya lewat jembatan pipa 6,5 m.`);
   body.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => showArea(b.dataset.a)));
   setPins([...ORDER.map((id) => ({ key: 'A' + id, label: AREAS[id].name, html: `<span class="no">${id}</span><span class="nm">${esc(AREAS[id].name)}</span>`, go: () => showArea(id) })),
-    ...[['Rcamp', 'Main Camp, jalan ke Pinogu'], ['Rpit', 'Ke pit Sungai Mak']].filter(([k]) => anchors[k]).map(([key, nm]) => ({ key, cls: 'road', label: nm, html: esc(nm), go: null }))]);
+    ...[['Rcamp', 'Ke Pinogu, 11,7 km garis lurus'], ['Rpit', 'Ke pit Sungai Mak']].filter(([k]) => anchors[k]).map(([key, nm]) => ({ key, cls: 'road', label: nm, html: esc(nm), go: null }))]);
   fly(new THREE.Vector3(-650, 600, -150), 2900, 0.95); controls.autoRotate = true; setSheet('peek'); body.scrollTop = 0; enter(); EXP?.level('site');
 }
 
