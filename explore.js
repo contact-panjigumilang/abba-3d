@@ -126,12 +126,12 @@ export function initExplore(c) {
       return `<li style="--c:${st.solid / st.total > 0.7 ? FLOW[0][1] : flowColor(st.name)}"><i aria-hidden="true"></i><b>${esc(st.src)} → ${esc(st.dst)}</b><span>${esc(st.name.replace(/\s*\(TEAR\)/, '').replace(/\s*→.*$/, ''))}</span><em>${fmt(st.total, st.total < 10 ? 2 : 0)} t/jam</em></li>`; }).join('');
     clock.on = !!s.clock; $c('.clk').hidden = !s.clock; requestAnimationFrame(frame);
     // layar potret: sudut pandang horizontal sempit dan kartu tur menutup bagian bawah, jadi kamera mundur
-    fly(p, s.dist * (camera.aspect < 0.8 ? 1.4 : 1), 0.92, undefined, 2600); controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fly(p, s.dist * (camera.aspect < 0.8 ? 1.4 : 1), 0.92, undefined, i >= n ? 4200 : 2600);   // loop langkah terakhir -> 1: jarak jauh, terbang lebih pelan controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     c.set();
   };
   const tick = (now) => { if (!tour.on) return; if (tour.play) tour.el += now - tour.last; tour.last = now;
     const dw = tour.stops[tour.i].dwell || DWELL; prog.querySelector('.cur')?.style.setProperty('--k', Math.min(1, tour.el / dw));
-    if (tour.el >= dw) { if (tour.i === tour.stops.length - 1) setPlay(false); else go(tour.i + 1); }
+    if (tour.el >= dw) go(tour.i + 1);   // go() memutar indeks: setelah langkah terakhir kembali ke langkah 1
     requestAnimationFrame(tick); };
   // HP: kartu tur menutup bagian bawah, jadi titik bidik kamera digeser ke tengah area yang masih terlihat (view offset, bukan memindah target)
   const frame = () => c.cover?.(tour.on ? card.offsetHeight : null);
