@@ -196,10 +196,23 @@ export function initFx({ scene, AREAS, D, anim, heightAt, GALL, PIPES, RAMPS, an
     inner.push({ ...arrow(c, 0.45, strm[sid] ? colOf(strm[sid]) : SOLID, Math.ceil(c.getLength() / 1.5)), id: sid, area: id }); has.add(sid); }
   for (const [id, list] of Object.entries(CONVS)) if (AREAS[id]?.node) for (const [, x1, y1, z1, x2, y2, z2] of list) { const c = poly([L2W(id, x1, y1, z1 + 1.6), L2W(id, x2, y2, z2 + 1.6)]); inner.push({ ...arrow(c, 0.4, SOLID), area: id }); }
   const eqArea = Object.fromEntries(D.equipment.map((e) => [e.tag, e.area])), areaOf = (t) => anchors?.[t]?.userData.area ?? eqArea[t], W = (t) => anchors?.[t]?.getWorldPosition(V(0, 0, 0)), pair = new Map();
+  // tankhouse beratap: busur akan menembus atap, jadi aliran area 7 digambar sebagai pipa siku di ketinggian rak (1,5 m di bawah tepi atap), tembus dinding
+  scene.updateMatrixWorld(true); let roof7 = null; AREAS['7']?.glb?.traverse((o) => { if (o.isMesh && o.name === 'atap') roof7 = new THREE.Box3().setFromObject(o).min.y; });
+  const pipe7 = M('#8d9399', 0.45, 0.6);
   for (const [sid, s] of Object.entries(strm)) { if (has.has(sid) || !(s.total > 0.05) || s.solid / s.total > 0.7) continue; const a = W(s.src), b = W(s.dst), ar = areaOf(s.src);
     if (!a || !b || ar !== areaOf(s.dst)) continue; const dd = a.distanceTo(b); if (dd < 8 || dd > 260) continue;
     const k = [s.src, s.dst].sort().join('|'), n = pair.get(k) ?? 0; pair.set(k, n + 1);   // aliran bolak-balik antar dua alat: busur kedua digeser ke samping
     const mid = a.clone().lerp(b, 0.5).add(V(b.z - a.z, 0, a.x - b.x).normalize().multiplyScalar(n * 4)); mid.y = Math.max(a.y, b.y) + clamp(dd * 0.3, 4, 22);
+    if (ar === '7' && roof7 !== null) { const n7 = AREAS['7'].node, la = n7.worldToLocal(a.clone()), lb = n7.worldToLocal(b.clone()), h = roof7 - 1.5 - n * 1.0;
+      let P = [a, ...[[la.x, la.z], [lb.x, la.z], [lb.x, lb.z]].map(([x, z]) => { const w = n7.localToWorld(V(x, 0, z)); w.y = h; return w; }), b];
+      const ew = s.dst === 'ME-701' ? 1 : s.src === 'ME-701' ? -1 : 0;
+      if (ew) {   // ke/dari ME-701: header di bibir deret sel (umpan = deret +8, overflow = deret -8), masuk dari ujung deret setinggi bibir, bukan lewat atas crane
+        const o = ew > 0 ? la : lb, ox = o.x, oy = -o.z, oz = o.y, yH = ew * (4.6 - n * 0.6), zH = 4.8, xe = Math.abs(ox + 76) < Math.abs(ox - 40) ? -76 : 40, xf = xe < 0 ? 38 : -74;
+        const Q = [[ox, oy, oz], [ox, oy, zH], [xe, oy, zH], [xe, yH, zH], [xf, yH, zH]].map(([x, y, z]) => n7.localToWorld(S2L(x, y, z)));
+        P = ew > 0 ? Q : Q.reverse(); }
+      const cv = poly(P);
+      const pm = new THREE.Mesh(new THREE.TubeGeometry(cv, 64, 0.3, 8), pipe7); pm.name = 'pipa_fx'; scene.add(pm);
+      inner.push({ ...arrow(cv, 0.45, flowColor(s.name), Math.ceil(cv.getLength() / 1.5)), id: sid, area: ar }); continue; }
     inner.push({ ...arrow(new THREE.QuadraticBezierCurve3(a, mid, b), 0.45, flowColor(s.name)), id: sid, area: ar }); }
   for (const f of flows) f.ar = [areaOf(strm[f.id]?.src), areaOf(strm[f.id]?.dst)];
   anim.flowCols = new Set([...flows, ...inner].map((f) => f.col));
